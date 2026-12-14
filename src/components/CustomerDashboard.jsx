@@ -144,6 +144,16 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const submitBeneficiary = e => {e.preventDefault();return act(async()=>{
     const row={...beneficiary,user_id:user.id};
     if(!row.recipient_name.trim()) throw new Error('Enter the beneficiary name.');
+    if(row.payout_method==='bank_account'){
+      if(!row.bank_name.trim()) throw new Error('Enter the beneficiary bank name.');
+      if(row.country_code==='IN'&&!row.bank_account_reference.trim()) throw new Error('Enter the Indian bank account number.');
+      if(row.country_code==='IN'&&!row.routing_code.trim()) throw new Error('Enter the IFSC code.');
+      if(row.country_code!=='IN'&&!row.bank_account_reference.trim()&&!row.iban.trim()) throw new Error('Enter the bank account number or IBAN.');
+      if(!row.city.trim()) throw new Error('Enter the beneficiary city.');
+      if(!row.account_type) throw new Error('Select the bank account type.');
+    }
+    if(row.payout_method==='mobile_wallet'&&!row.mobile_number.trim()) throw new Error('Enter the mobile wallet number.');
+    if(row.payout_method==='cash_pickup'&&!row.city.trim()) throw new Error('Enter the cash-pickup city.');
     const {error}=await supabase.from('beneficiaries').insert(row);
     if(error) throw error;return {message:'Beneficiary saved.'};
   })};
