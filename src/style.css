@@ -300,3 +300,12 @@
 @keyframes fxTickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(max-width:700px){.fx-ticker-heading{padding:0 18px}.fx-ticker-note{padding:0 18px}.fx-ticker-track{animation-duration:55s}}
 @media(prefers-reduced-motion:reduce){.fx-ticker-track{animation:none}}
+
+.fr-support-customer-id{display:flex;flex-direction:column;gap:5px;padding:14px 16px;margin:12px 0 16px;border:1px solid #dce6ef;border-radius:12px;background:#f6f9fc}
+.fr-support-customer-id span,.fr-support-customer-id small{font-size:12px;color:#617387}
+.fr-support-customer-id b{font-size:20px;letter-spacing:1px;color:#102b49}
+.fr-support-actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px}
+.fr-whatsapp-link{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.fr-support-actions .fr-primary,.fr-support-actions .fr-secondary{min-height:42px;padding:10px 14px;border-radius:9px;font:600 13px inherit;cursor:pointer}
+.fr-support-actions .fr-secondary{border:1px solid #d5e0e9;background:#fff;color:#15304b}
+@media(max-width:640px){.fr-support-actions{display:grid;grid-template-columns:1fr}.fr-support-actions>*{width:100%;text-align:center}}
