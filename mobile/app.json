@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Flash Remit",
+    "slug": "flash-remit",
+    "version": "1.0.1",
+    "scheme": "flashremit",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#061638",
+    "android": {
+      "package": "com.flashremit.app",
+      "versionCode": 2
+    },
+    "ios": {
+      "bundleIdentifier": "com.flashremit.app"
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "color": "#0B5FFF",
+          "defaultChannel": "transactions"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "63bd169f-1da9-47c4-9703-6dd626b18688"
+      }
+    }
+  }
+}
