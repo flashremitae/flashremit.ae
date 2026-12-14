@@ -40,7 +40,7 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
   const [poolRefs,setPoolRefs]=useState<Record<string,string>>({});
   const [promotion,setPromotion]=useState({enabled:false,expires_on:''});
   const [buySettings,setBuySettings]=useState({enabled:false,rate:'',instructions:''});
-  const [customerEdits,setCustomerEdits]=useState<Record<string,{username?:string;customer_id?:string}>>([]);
+  const [customerEdits,setCustomerEdits]=useState<Record<string,{username?:string;customer_id?:string}>>({});
 
   const load=useCallback(async(silent=false)=>{
     if(!supabase)return;
@@ -55,9 +55,9 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
     for(const item of result){next[item.table]=item.data as Row[];if(item.error)setError(v=>v||item.table+': '+item.error);}
     setRows(next);
     const [poolResult,ledgerResult,withdrawalResult]=await Promise.all([
-      supabase.rpc('admin_get_remittance_pool_balances'),
-      supabase.from('remittance_funds_ledger').select('*').order('created_at',{ascending:false}).limit(50),
-      supabase.from('company_pool_withdrawals').select('*').order('created_at',{ascending:false}).limit(50)
+      supabase!.rpc('admin_get_remittance_pool_balances'),
+      supabase!.from('remittance_funds_ledger').select('*').order('created_at',{ascending:false}).limit(50),
+      supabase!.from('company_pool_withdrawals').select('*').order('created_at',{ascending:false}).limit(50)
     ]);
     if(poolResult.error)setError(v=>v||'Company treasury: '+poolResult.error.message);else if(poolResult.data?.[0])setTreasury(poolResult.data[0]);
     if(ledgerResult.error)setError(v=>v||'Treasury ledger: '+ledgerResult.error.message);else setLedger((ledgerResult.data||[]) as Row[]);
