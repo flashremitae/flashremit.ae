@@ -22,7 +22,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Prepare and validate Firebase configuration
+        env:
+          GOOGLE_SERVICES_CUSTOMER_JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_JSON }}
+          REQUIRE_FIREBASE_FILE: ${{ github.event_name == 'push' }}
+        run: |
+          if [ -z "$GOOGLE_SERVICES_CUSTOMER_JSON" ]; then
+            if [ "$REQUIRE_FIREBASE_FILE" = "true" ]; then
+              echo "GOOGLE_SERVICES_CUSTOMER_JSON is missing from repository Actions secrets."
+              exit 1
+            fi
+            echo "Firebase secret is not available in this pull-request context; validating the app without the optional local file."
+          else
+            printf '%s' "$GOOGLE_SERVICES_CUSTOMER_JSON" > google-services.json
+            node -e "const c=require('./google-services.json'); const a=c.client?.[0]?.client_info?.android_client_info?.package_name; if(a!=='com.flashremit.app') { console.error('Firebase package mismatch:', a || 'missing'); process.exit(1); } console.log('Firebase package verified:', a)"
+          fi
       - run: npm install --no-audit --no-fund
       - run: npx expo install --check
       - run: npm run typecheck
       - run: npx expo export --platform android
+      - name: Remove temporary Firebase file
+        if: always()
+        run: rm -f google-services.json
