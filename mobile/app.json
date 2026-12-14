@@ -23,11 +23,6 @@
           "defaultChannel": "flash-remit-updates"
         }
       ]
-    ],
-    "extra": {
-      "eas": {
-        "projectId": "63bd169f-1da9-47c4-9703-6dd626b18688"
-      }
-    }
+    ]
   }
 }
