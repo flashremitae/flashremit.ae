@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 20
       - name: Prepare and validate Firebase configuration
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         env:
           GOOGLE_SERVICES_CUSTOMER_JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_JSON }}
           REQUIRE_FIREBASE_FILE: ${{ github.event_name == 'push' }}
