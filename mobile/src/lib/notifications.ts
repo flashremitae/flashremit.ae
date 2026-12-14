@@ -5,6 +5,8 @@ import Constants from 'expo-constants';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 
+const ANDROID_CHANNEL_ID = 'flash-remit-updates';
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -20,8 +22,8 @@ export async function enablePushNotifications(session: Session) {
   if (!Device.isDevice) throw new Error('Push notifications require a physical device.');
 
   if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('transactions', {
-      name: 'Transaction updates',
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+      name: 'Flash Remit updates',
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#0B5FFF'
@@ -36,22 +38,12 @@ export async function enablePushNotifications(session: Session) {
   if (!projectId) throw new Error('Expo project ID is missing from app configuration.');
 
   const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-  const { error } = await supabase.from('device_push_tokens').upsert({
+  const { error } = await supabase.from('customer_push_tokens').upsert({
     user_id: session.user.id,
     expo_push_token: token,
-    platform: Platform.OS,
-    device_name: Device.deviceName ?? null,
-    enabled: true,
-    last_seen_at: new Date().toISOString()
+    device_platform: Platform.OS,
+    updated_at: new Date().toISOString()
   }, { onConflict: 'expo_push_token' });
   if (error) throw error;
   return token;
-}
-
-export async function disablePushNotifications(token: string) {
-  if (!supabase) return;
-  const { error } = await supabase.from('device_push_tokens')
-    .update({ enabled: false, last_seen_at: new Date().toISOString() })
-    .eq('expo_push_token', token);
-  if (error) throw error;
 }
