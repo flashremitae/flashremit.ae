@@ -74,6 +74,7 @@ function App() {
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
+  const [authUsername, setAuthUsername] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState('');
   const [authError, setAuthError] = useState('');
@@ -185,10 +186,12 @@ function App() {
     try {
       if (!supabaseConfigPresent || !supabase) throw new Error('Supabase configuration is missing. Check the Netlify environment variables and redeploy.');
       if (authMode === 'signup') {
+        const username=authUsername.trim().toLowerCase();
+        if(!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must be 3–24 characters using letters, numbers or underscores.');
         const { data, error } = await supabase.auth.signUp({
           email: authEmail.trim(),
           password: authPassword,
-          options: { data: { full_name: authName.trim() }, emailRedirectTo: window.location.origin }
+          options: { data: { full_name: authName.trim(), username }, emailRedirectTo: window.location.origin }
         });
         if (error) throw error;
         if (data.session) {
@@ -248,7 +251,7 @@ function App() {
         {authMessage && <div className="auth-success" role="status">{authMessage}</div>}
         {authError && <div className="auth-error" role="alert">{authError}</div>}
         {!currentUser && <form onSubmit={submitAuth} className="auth-form">
-          {authMode === 'signup' && <label>Full name<input autoComplete="name" required value={authName} onChange={e => setAuthName(e.target.value)} placeholder="Your full name"/></label>}
+          {authMode === 'signup' && <><label>Full name<input autoComplete="name" required value={authName} onChange={e => setAuthName(e.target.value)} placeholder="Your full name"/></label><label>Choose username<input autoComplete="username" required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" value={authUsername} onChange={e=>setAuthUsername(e.target.value.toLowerCase())} placeholder="e.g. flashuser24"/><small>3–24 letters, numbers or underscores. Usernames must be unique.</small></label></>}
           <label>Email address<input type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/></label>
           <label>Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 6 characters"/></label>
           <button className="btn btn-primary btn-full" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'signup' ? 'Create account' : 'Log in'} <ArrowRight size={17}/></button>
