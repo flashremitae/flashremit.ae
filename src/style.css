@@ -118,3 +118,65 @@
 
 .fr-buy-rate{display:grid;gap:6px;background:#f0f8f6;border:1px solid #d9eee8;border-radius:9px;padding:15px;margin-bottom:14px}.fr-buy-rate span{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:#638078;font-weight:800}.fr-buy-rate b{font:800 21px Manrope;color:#0b806f}.fr-buy-rate small{font-size:9px;color:#82948e}
 .fr-bank-instructions{display:grid;gap:6px;border:1px solid #e6edf0;border-radius:9px;padding:14px;margin:12px 0;color:#4f6678;font-size:10px}.fr-bank-instructions>b{font-size:12px;color:#193950}.fr-bank-instructions p{margin:3px 0 0;line-height:1.6;color:#758a97}.fr-buy-estimate{grid-column:1/-1;background:#f6f9fa;border-radius:8px;padding:12px;display:flex;align-items:center;justify-content:space-between}.fr-buy-estimate span{font-size:10px;color:#7d8e9a}.fr-buy-estimate b{font:800 16px Manrope;color:#0a8d80}
+
+
+/* Interactive rewards reveal and orbiting how-it-works journey */
+.reward-art-button{border:0;color:inherit;width:100%;cursor:pointer;text-align:inherit;font:inherit;transition:filter .25s ease}
+.reward-art-button:hover{filter:brightness(1.12)}
+.reward-art-button:focus-visible{outline:3px solid #6dd9c9;outline-offset:5px;border-radius:18px}
+.reward-ring{animation:rewardRingFloat 4.5s ease-in-out infinite}
+.coin-a{animation:coinDriftA 5s ease-in-out infinite}
+.coin-b{animation:coinDriftB 5.6s ease-in-out infinite}
+.reward-art-hint{position:absolute;bottom:0;left:24px;display:flex;align-items:center;gap:8px;color:#8de5d8;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.reward-art-hint svg{transition:transform .25s ease}
+.reward-art-button:hover .reward-art-hint svg{transform:translateX(5px)}
+.reward-reveal-panel{margin-top:24px;padding:17px;border:1px solid #2c5d70;border-radius:15px;background:linear-gradient(135deg,#102f49,#0a2038);overflow:hidden;animation:rewardPanelIn .45s ease both}
+.reward-reveal-heading{display:flex;align-items:center;gap:8px;color:#9ce9dd;font-size:9px;font-weight:900;letter-spacing:1.1px}
+.reward-live-dot{width:7px;height:7px;border-radius:50%;background:#6de1c9;box-shadow:0 0 0 5px #6de1c91c;animation:livePulse 1.6s infinite}
+.reward-slide-track{height:112px;position:relative;overflow:hidden;margin:12px 0;border-radius:10px;background:linear-gradient(90deg,#0a2137,#163f55,#0a2137)}
+.reward-virtual-card{position:absolute;top:12px;left:-250px;width:220px;height:88px;padding:11px 14px;border:1px solid #e5c47e88;border-radius:11px;background:linear-gradient(120deg,#f5d995,#d9a94e 52%,#f8e5b4);color:#17344b;box-shadow:0 10px 24px #0005;display:grid;grid-template-columns:1fr auto;align-content:space-between;animation:rewardCardTravel 5.5s ease-in-out infinite}
+.virtual-card-brand{font-size:8px;font-weight:900;letter-spacing:1px}.virtual-card-brand small{display:block;font-size:6px;letter-spacing:2px;opacity:.65;margin-top:2px}
+.virtual-card-value{font:900 30px Manrope;line-height:1;align-self:center}.virtual-card-value small{font-size:7px;display:block;text-align:right;letter-spacing:1px}
+.virtual-card-bottom{grid-column:1/-1;font-size:7px;font-weight:900;letter-spacing:1px}
+.reward-examples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.reward-examples div{display:grid;gap:5px;padding:9px;background:#ffffff0a;border:1px solid #ffffff12;border-radius:8px}
+.reward-examples small{font-size:8px;color:#a8bfca}.reward-examples b{font:800 10px Manrope;color:#f4d28f}
+.reward-reveal-panel>p{font-size:9px;color:#9fb4c1;margin:12px 0 0;line-height:1.6}
+@keyframes rewardRingFloat{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-9px) rotate(2deg)}}
+@keyframes coinDriftA{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-12px,-9px) rotate(18deg)}}
+@keyframes coinDriftB{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(10px,8px) rotate(-15deg)}}
+@keyframes rewardPanelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes livePulse{0%,100%{box-shadow:0 0 0 4px #6de1c91c}50%{box-shadow:0 0 0 8px #6de1c900}}
+@keyframes rewardCardTravel{0%{left:-230px;transform:rotate(-7deg)}45%{left:calc(50% - 110px);transform:rotate(3deg)}100%{left:calc(100% + 10px);transform:rotate(7deg)}}
+.steps-orbit{height:430px;max-width:920px;margin:35px auto 0;position:relative;isolation:isolate}
+.steps-orbit-track{position:absolute;left:50%;top:50%;width:min(76%,700px);height:76%;transform:translate(-50%,-50%) rotate(-8deg);border:1px dashed #b6d4d2;border-radius:50%;background:radial-gradient(ellipse at center,#f0faf7 0%,#fff 68%);box-shadow:inset 0 0 0 12px #f7fbfa}
+.orbit-step{position:absolute;left:50%;top:50%;width:230px;min-height:150px;padding:22px;background:#fff;border:1px solid #e3eceb;border-radius:17px;box-shadow:0 16px 38px #0b294512;transform:translate(-50%,-50%);animation:orbitJourney 15s linear infinite;z-index:2}
+.orbit-step-one{animation-delay:0s}.orbit-step-two{animation-delay:-5s}.orbit-step-three{animation-delay:-10s}
+.orbit-step .step-number{right:18px;top:17px}.orbit-step .step-icon{width:42px;height:42px}
+.orbit-step h3{font:800 14px Manrope;color:#18344e;margin:14px 0 6px}.orbit-step p{font-size:10px;line-height:1.6;color:#84919d;margin:0;max-width:190px}
+.steps-orbit-core{position:absolute;left:50%;top:50%;width:116px;height:116px;transform:translate(-50%,-50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(145deg,#0a2948,#0d776e);color:#fff;box-shadow:0 0 0 10px #e5f4f0,0 14px 28px #0a294522;z-index:1}
+.steps-orbit-core span{font:900 11px Manrope;letter-spacing:2px;color:#b7e7df}.steps-orbit-core b{font:900 18px Manrope;letter-spacing:1px}.steps-orbit-core small{font-size:7px;letter-spacing:1.5px;margin-top:5px;color:#c5dedb}
+@keyframes orbitJourney{0%,100%{left:50%;top:7%}16.66%{left:77%;top:18%}33.33%{left:89%;top:50%}50%{left:77%;top:82%}66.66%{left:50%;top:93%}83.33%{left:23%;top:82%}}
+@media(max-width:700px){
+ .reward-section{grid-template-columns:1fr;padding:52px 22px;gap:24px}
+ .reward-art{height:260px;max-width:360px;margin:0 auto;width:100%}
+ .reward-ring{width:155px;height:155px}.reward-ring span{font-size:62px}
+ .coin-a{right:42px;top:22px}.coin-b{left:42px;bottom:32px}
+ .reward-copy h2{font-size:32px}
+ .reward-rules{grid-template-columns:1fr;gap:14px}
+ .reward-examples{grid-template-columns:1fr}
+ .reward-slide-track{height:108px}
+ .steps-orbit{height:370px;margin-top:28px}
+ .steps-orbit-track{width:92%;height:70%}
+ .orbit-step{width:174px;min-height:140px;padding:14px}
+ .orbit-step h3{font-size:11px;margin:10px 0 5px}
+ .orbit-step p{font-size:8px;max-width:145px}
+ .orbit-step .step-icon{width:34px;height:34px;border-radius:10px}
+ .orbit-step .step-icon svg{width:17px;height:17px}
+ .steps-orbit-core{width:78px;height:78px;box-shadow:0 0 0 7px #e5f4f0,0 14px 28px #0a294522}
+ .steps-orbit-core b{font-size:12px}.steps-orbit-core span{font-size:7px}.steps-orbit-core small{font-size:5px}
+}
+@media(prefers-reduced-motion:reduce){
+ .reward-ring,.coin-a,.coin-b,.reward-live-dot,.reward-virtual-card,.orbit-step{animation:none!important}
+ .reward-virtual-card{left:calc(50% - 110px)}
+}
