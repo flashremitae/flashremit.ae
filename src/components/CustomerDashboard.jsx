@@ -64,6 +64,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
       } else next[key] = res.data ?? (['ledger','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','buyAedMethods','buyAedOrders'].includes(key) ? [] : null);
     }
     setData(next);
+    if (next.kyc?.status === 'approved') setTab(t=>t==='kyc'?'overview':t);
     if (next.kyc) setKyc(v=>({...v,
       legal_name:next.kyc.legal_name||v.legal_name,
       date_of_birth:next.kyc.date_of_birth||v.date_of_birth,
@@ -174,7 +175,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
     <aside className={'fr-sidebar '+(mobileNav?'fr-sidebar-open':'')}>
       <div className="fr-brand"><span className="fr-brand-icon"><ArrowUpRight size={21}/></span><span>flash<span>remit</span><small>.ae</small></span><button className="fr-mobile-close" onClick={()=>setMobileNav(false)}><X/></button></div>
       <div className="fr-side-caption">CUSTOMER MENU</div>
-      <nav>{NAV.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>openTab(id)}><Icon size={17}/><span>{label}</span>{id==='kyc'&&kycStatus!=='approved'&&<i/>}</button>)}</nav>
+      <nav>{NAV.filter(([id])=>!(id==='kyc'&&approved)).map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>openTab(id)}><Icon size={17}/><span>{label}</span>{id==='kyc'&&kycStatus!=='approved'&&<i/>}</button>)}</nav>
       <div className="fr-sidebar-bottom"><div className="fr-user-mini"><span>{(data.profile?.full_name||user.email||'F').slice(0,1).toUpperCase()}</span><div><b>{data.profile?.full_name||'Flash Remit customer'}</b><small>{user.email}</small></div></div><button className="fr-logout" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
     </aside>
     {mobileNav&&<button className="fr-scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
