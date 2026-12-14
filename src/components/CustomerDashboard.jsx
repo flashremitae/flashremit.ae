@@ -102,7 +102,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const mainBalance = useMemo(()=>data.ledger.filter(x=>x.status==='posted').reduce((s,x)=>s+(Number(x.amount)*signed(x.entry_type)),0),[data.ledger]);
   const rewardsBalance = useMemo(()=>data.rewardsLedger.reduce((s,x)=>s+(Number(x.amount_aed)*(x.entry_type==='reward_credit'?1:-1)),0),[data.rewardsLedger]);
   const approved = data.kyc?.status === 'approved';
-  const registeredMobile = String(data.profile?.phone || data.kyc?.mobile_number || user.phone || '').replace(/\\D/g,'');
+  const registeredMobile = String(data.profile?.phone || data.kyc?.mobile_number || user.phone || '').replace(/\D/g,'');
   const customerId = registeredMobile.length >= 5 ? 'RM_' + registeredMobile.slice(-5) : 'RM_PENDING';
   const whatsappSupportUrl = (reason, transfer = null) => {
     const lines = [
@@ -200,7 +200,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const field = (label,key,type='text',required=true,placeholder='') => <label className="fr-field">{label}<input type={type} required={required} value={kyc[key]??''} placeholder={placeholder} onChange={e=>setField(setKyc,key,e.target.value)}/></label>;
   const openTab = t=>{setTab(t);setMobileNav(false);setMessage('');setError('')};
 
-  if (!loading && data.role?.role) return <AdminDashboard user={user} role={data.role.role} onSignOut={onSignOut}/>;
+  if (!loading && ['super_admin','admin','compliance','operations','finance'].includes(data.role?.role)) return <AdminDashboard user={user} role={data.role.role} onSignOut={onSignOut}/>;
 
   return <div className="fr-app">
     <aside className={'fr-sidebar '+(mobileNav?'fr-sidebar-open':'')}>
