@@ -275,7 +275,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
           <div className="fr-panel fr-form-panel">
             <PanelTitle title="WhatsApp transfer support"/>
             <p>Choose the reason for contacting us. WhatsApp will open with a message already prepared using your Flash Remit customer details.</p>
-            <div className="fr-support-customer-id"><span>Your Flash Remit customer ID</span><b>{customerId}</b><small>{registeredMobile.length>=5?'Generated from the last five digits of your registered mobile number.':'Add a valid mobile number to your profile to generate your customer ID.'}</small></div>
+            <div className="fr-support-customer-id"><span>Your Flash Remit customer ID</span><b>{customerId}</b><small>Permanent ID assigned to your account. Contact support if you believe it is missing.</small></div>
             <div className="fr-support-actions">
               {[
                 ['Incorrect amount sent','I sent an incorrect amount and need help correcting my transfer.'],
