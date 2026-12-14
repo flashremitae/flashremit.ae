@@ -46,7 +46,10 @@ const destinationFacts={
   GB: { iso3: 'GBR', capital: 'London', attractions: 'Big Ben · Tower of London · Edinburgh Castle · Lake District'.split(' · ') },
   US: { iso3: 'USA', capital: 'Washington, D.C.', attractions: 'Grand Canyon · Statue of Liberty · Yellowstone · Yosemite'.split(' · ') },
   CA: { iso3: 'CAN', capital: 'Ottawa', attractions: 'Banff National Park · Niagara Falls · CN Tower · Old Québec'.split(' · ') },
-  AU: { iso3: 'AUS', capital: 'Canberra', attractions: 'Sydney Opera House · Great Barrier Reef · Uluru · Great Ocean Road'.split(' · ') }
+  AU: { iso3: 'AUS', capital: 'Canberra', attractions: 'Sydney Opera House · Great Barrier Reef · Uluru · Great Ocean Road'.split(' · ') },
+  GH: { iso3: 'GHA', capital: 'Accra', attractions: 'Cape Coast Castle · Kakum National Park · Mole National Park · Lake Volta'.split(' · ') },
+  PH: { iso3: 'PHL', capital: 'Manila', attractions: 'Palawan · Boracay · Chocolate Hills · Banaue Rice Terraces'.split(' · ') },
+  ID: { iso3: 'IDN', capital: 'Jakarta', attractions: 'Borobudur · Bali · Komodo National Park · Raja Ampat'.split(' · ') }
 };
 
 function App() {
