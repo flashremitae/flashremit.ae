@@ -40,6 +40,7 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
  const saveCustomerId=(r:Row)=>act(()=>rpc('admin_update_customer_id',{p_user_id:r.user_id,p_customer_id:customerIds[r.user_id]??r.customer_id}));
  const savePromotion=()=>act(()=>rpc('admin_update_reward_promotion',{p_enabled:promotion.enabled,p_expires_on:promotion.expires_on||null}));
  const saveBuySettings=()=>act(()=>rpc('admin_update_buy_aed_settings',{p_inr_per_aed:Number(buySettings.rate),p_payment_instructions:buySettings.instructions,p_enabled:buySettings.enabled}));
+ const card=(title:string,children:any)=><View style={s.card}><Text style={s.cardTitle}>{title}</Text>{children}</View>;
  const section=(title:string,desc?:string)=><View><Text style={s.section}>{title}</Text>{desc?<Text style={s.muted}>{desc}</Text>:null}</View>;
  const record=(title:string,sub:string,status:string,children:any)=><View style={s.card}><View style={s.row}><View style={{flex:1}}><Text style={s.cardTitle}>{title}</Text><Text style={s.muted}>{sub}</Text></View><Text style={s.status}>{status||'pending'}</Text></View>{children}</View>;
  if(!supabase)return <View style={s.center}><Text>Supabase configuration missing.</Text></View>;
