@@ -48,8 +48,8 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const [withdraw,setWithdraw] = useState({wallet_type:'main',payout_method:'botim_pay',amount_aed:'',mobile_number:'',bank_name:'',account_holder_name:'',iban:'',passcode:''});
   const [requestReason,setRequestReason] = useState({});
 
-  const loadData = useCallback(async () => {
-    setLoading(true); setError('');
+  const loadData = useCallback(async (silent=false) => {
+    if(!silent) setLoading(true); setError('');
     const specs = [
       ['profile',supabase.from('profiles').select('user_id,full_name,phone').eq('user_id',user.id).maybeSingle()],
       ['kyc',supabase.from('kyc_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle()],
@@ -71,13 +71,13 @@ export default function CustomerDashboard({ user, onSignOut }) {
       ['role',supabase.from('user_roles').select('role').eq('user_id',user.id).maybeSingle()]
     ];
     const results = await Promise.all(specs.map(async ([key,promise]) => [key,await promise]));
-    const next = {...data};
+    const next = {};
     for (const [key,res] of results) {
       if (res.error && !['PGRST116'].includes(res.error.code)) {
         if (['profile','kyc','wallet','ledger','rewardsWallet','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','role','buyAedSettings','buyAedMethods','buyAedOrders','depositPaymentMethods'].includes(key)) setError(res.error.message);
       } else next[key] = res.data ?? (['ledger','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','buyAedMethods','buyAedOrders','depositPaymentMethods'].includes(key) ? [] : null);
     }
-    setData(next);
+    setData(prev=>({...prev,...next}));
     if (next.kyc?.status === 'approved') setTab(t=>t==='kyc'?'overview':t);
     if (next.kyc) setKyc(v=>({...v,
       legal_name:next.kyc.legal_name||v.legal_name,
@@ -97,6 +97,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
     setLoading(false);
   },[user.id]);
   useEffect(()=>{loadData()},[loadData]);
+  useEffect(()=>{const refresh=setInterval(()=>loadData(true),20000);return()=>clearInterval(refresh)},[loadData]);
 
   const mainBalance = useMemo(()=>data.ledger.filter(x=>x.status==='posted').reduce((s,x)=>s+(Number(x.amount)*signed(x.entry_type)),0),[data.ledger]);
   const rewardsBalance = useMemo(()=>data.rewardsLedger.reduce((s,x)=>s+(Number(x.amount_aed)*(x.entry_type==='reward_credit'?1:-1)),0),[data.rewardsLedger]);
