@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Constants from 'expo-constants';
 import { ActivityIndicator, Alert, AppState, Button, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { Session } from '@supabase/supabase-js';
@@ -8,10 +9,11 @@ import AdminDashboard from './src/screens/AdminDashboard';
 import CustomerDashboard from './src/screens/CustomerDashboard';
 
 const ADMIN_ROLES = new Set(['super_admin', 'admin', 'compliance', 'operations', 'finance']);
+const APP_VARIANT = Constants.expoConfig?.extra?.appVariant === 'admin' ? 'admin' : 'customer';
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
-  const [accountRole, setAccountRole] = useState<'customer' | 'admin' | 'checking'>('checking');
+  const [accountRole, setAccountRole] = useState<'customer' | 'admin' | 'checking' | 'blocked'>('checking');
   const [roleName, setRoleName] = useState('customer');
   const [roleError, setRoleError] = useState('');
   const [email, setEmail] = useState('');
@@ -48,7 +50,7 @@ export default function App() {
         }
         const role = String(data?.role || 'customer').toLowerCase();
         setRoleName(role);
-        setAccountRole(ADMIN_ROLES.has(role) ? 'admin' : 'customer');
+        setAccountRole(APP_VARIANT === 'admin' ? (ADMIN_ROLES.has(role) ? 'admin' : 'blocked') : (ADMIN_ROLES.has(role) ? 'blocked' : 'customer'));
       });
     return () => { active = false; };
   }, [session?.user.id]);
@@ -87,7 +89,9 @@ export default function App() {
   if (!supabase) return <SafeAreaView style={styles.center}><Text style={styles.title}>Flash Remit setup required</Text><Text>Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY in the mobile build environment.</Text></SafeAreaView>;
   if (!session) return <SafeAreaView style={styles.center}><Text style={styles.brand}>FLASH REMIT</Text><Text style={styles.title}>Welcome back</Text><Text style={styles.muted}>Sign in to open your secure dashboard.</Text><TextInput style={styles.input} autoCapitalize="none" keyboardType="email-address" placeholder="Email" value={email} onChangeText={setEmail}/><TextInput style={styles.input} secureTextEntry placeholder="Password" value={password} onChangeText={setPassword}/><Button title={busy ? 'Please wait…' : 'Sign in'} disabled={busy} onPress={() => run(async () => { const { error } = await supabase!.auth.signInWithPassword({ email: email.trim(), password }); if (error) throw error; })}/><View style={{height:12}}/><Button title="Create customer account" disabled={busy} onPress={() => run(async () => { const { error } = await supabase!.auth.signUp({ email: email.trim(), password }); if (error) throw error; setMessage('Check your email to confirm your account.'); })}/>{message ? <Text style={styles.message}>{message}</Text> : null}</SafeAreaView>;
 
-  if (accountRole === 'checking') return <SafeAreaView style={styles.center}><ActivityIndicator size="large" color="#0B5FFF"/><Text style={styles.title}>Verifying account access</Text><Text style={styles.muted}>{roleError || 'Please wait while we securely identify your dashboard.'}</Text><Button title="Retry" onPress={() => { setAccountRole('checking'); setRoleError(''); if (session && supabase) { const client = supabase; void client.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle().then(({data,error}) => { if(error) setRoleError(error.message); else { const r=String(data?.role||'customer').toLowerCase(); setRoleName(r); setAccountRole(ADMIN_ROLES.has(r)?'admin':'customer'); } }); } }}/><Button title="Sign out" color="#A52A2A" onPress={() => run(signOut)}/></SafeAreaView>;
+  if (accountRole === 'checking') return <SafeAreaView style={styles.center}><ActivityIndicator size="large" color="#0B5FFF"/><Text style={styles.title}>Verifying account access</Text><Text style={styles.muted}>{roleError || 'Please wait while we securely identify your dashboard.'}</Text><Button title="Retry" onPress={() => { setAccountRole('checking'); setRoleError(''); if (session && supabase) { const client = supabase; void client.from('user_roles').select('role').eq('user_id', session.user.id).maybeSingle().then(({data,error}) => { if(error) setRoleError(error.message); else { const r=String(data?.role||'customer').toLowerCase(); setRoleName(r); setAccountRole(APP_VARIANT === 'admin' ? (ADMIN_ROLES.has(r) ? 'admin' : 'blocked') : (ADMIN_ROLES.has(r) ? 'blocked' : 'customer')); } }); } }}/><Button title="Sign out" color="#A52A2A" onPress={() => run(signOut)}/></SafeAreaView>;
+
+  if (accountRole === 'blocked') return <SafeAreaView style={styles.center}><Text style={styles.title}>Access not permitted</Text><Text style={styles.muted}>{APP_VARIANT === 'admin' ? 'This Admin app is restricted to approved staff accounts.' : 'Please use the Admin app to access staff functions.'}</Text><Button title="Sign out" color="#A52A2A" onPress={() => run(signOut)}/></SafeAreaView>;
 
   if (accountRole === 'admin') return <SafeAreaView style={styles.page}><AdminDashboard email={session.user.email || ''} role={roleName} onSignOut={() => run(signOut)}/></SafeAreaView>;
 
