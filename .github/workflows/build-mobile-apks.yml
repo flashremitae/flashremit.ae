@@ -1,0 +1,91 @@
+name: Build Flash Remit APKs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/build-mobile-apks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  customer-apk:
+    name: Build Customer APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare Customer Firebase configuration
+        env:
+          FIREBASE_JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_JSON }}
+        run: |
+          if [ -z "$FIREBASE_JSON" ]; then
+            echo "::error::Missing GitHub Actions secret GOOGLE_SERVICES_CUSTOMER_JSON"
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_JSON" > google-services.customer.json
+          node -e "const c=require('./google-services.customer.json'); const p=c.client?.[0]?.client_info?.android_client_info?.package_name; if(p!=='com.flashremit.mobile'){console.error('Expected Firebase package com.flashremit.mobile; got',p||'missing');process.exit(1)}; console.log('Customer Firebase package verified')"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Customer APK with EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing GitHub Actions secret EXPO_TOKEN"
+            exit 1
+          fi
+          npx --yes eas-cli@latest build --platform android --profile customer-preview --non-interactive
+
+  admin-apk:
+    name: Build Admin APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare Admin Firebase configuration
+        env:
+          FIREBASE_JSON: ${{ secrets.GOOGLE_SERVICES_ADMIN_JSON }}
+        run: |
+          if [ -z "$FIREBASE_JSON" ]; then
+            echo "::error::Missing GitHub Actions secret GOOGLE_SERVICES_ADMIN_JSON"
+            exit 1
+          fi
+          printf '%s' "$FIREBASE_JSON" > google-services.admin.json
+          node -e "const c=require('./google-services.admin.json'); const p=c.client?.[0]?.client_info?.android_client_info?.package_name; if(p!=='com.flashremit.adminapp'){console.error('Expected Firebase package com.flashremit.adminapp; got',p||'missing');process.exit(1)}; console.log('Admin Firebase package verified')"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Admin APK with EAS
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Missing GitHub Actions secret EXPO_TOKEN"
+            exit 1
+          fi
+          npx --yes eas-cli@latest build --platform android --profile admin-preview --non-interactive
