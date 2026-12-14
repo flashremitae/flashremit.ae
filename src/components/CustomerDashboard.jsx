@@ -131,7 +131,8 @@ export default function CustomerDashboard({ user, onSignOut }) {
     if(kyc.emirates_id_expiry_date && kyc.emirates_id_issue_date && kyc.emirates_id_expiry_date<=kyc.emirates_id_issue_date) throw new Error('Emirates ID expiry date must be after the issue date.');
     const {error}=await supabase.from('kyc_applications').insert({...kyc,emirates_id_number:digits,monthly_salary_aed:kyc.monthly_salary_aed?Number(kyc.monthly_salary_aed):null,user_id:user.id,status:'pending'});
     if(error) throw error;
-    await supabase.from('profiles').update({full_name:kyc.legal_name.trim(),phone:kyc.mobile_number.trim()}).eq('user_id',user.id);
+    const {error:profileError}=await supabase.from('profiles').update({full_name:kyc.legal_name.trim(),phone:kyc.mobile_number.trim()}).eq('user_id',user.id);
+     if(profileError) throw profileError;
     return {message:'KYC submitted. Our compliance team will review it.'};
   })};
   const submitDeposit = e => {e.preventDefault();return act(async()=>{
