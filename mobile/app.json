@@ -20,7 +20,7 @@
         "expo-notifications",
         {
           "color": "#0B5FFF",
-          "defaultChannel": "transactions"
+          "defaultChannel": "flash-remit-updates"
         }
       ]
     ],
