@@ -1,0 +1,184 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { supabase } from '../lib/supabase';
+import {
+  Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BadgeCheck, Bell, Building2,
+  CircleHelp, Clock3, CreditCard, FileCheck2, Gift, Home, LogOut, Menu, Plus, Send,
+  ShieldCheck, UserRound, Users, Wallet, X
+} from 'lucide-react';
+
+const NAV = [
+  ['overview','Overview',Home],['kyc','Identity verification',FileCheck2],['wallet','AED Wallet',Wallet],
+  ['rewards','Rewards Wallet',Gift],['add-money','Add Money',Plus],['beneficiaries','Beneficiaries',Users],
+  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['transfers','Remittances',Send],['support','Support',CircleHelp]
+];
+const money = n => 'AED ' + Number(n || 0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dateText = d => d ? new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}) : '—';
+const signed = (type) => ['deposit_credit','transfer_credit','refund_credit','adjustment','rewards_credit'].includes(type) ? 1 : -1;
+
+export default function CustomerDashboard({ user, onSignOut }) {
+  const [tab,setTab] = useState('overview');
+  const [data,setData] = useState({profile:null,kyc:null,wallet:null,ledger:[],rewardsWallet:null,rewardsLedger:[],deposits:[],beneficiaries:[],remittances:[],walletTransfers:[],notifications:[],tickets:[],promotion:null,role:null});
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [message,setMessage] = useState('');
+  const [error,setError] = useState('');
+  const [mobileNav,setMobileNav] = useState(false);
+  const [kyc,setKyc] = useState({legal_name:'',date_of_birth:'',nationality:'',residential_address:'',email:user.email||'',mobile_number:'',emirates_id_number:'',emirates_id_issue_date:'',emirates_id_expiry_date:'',employer_name:'',monthly_salary_aed:''});
+  const [deposit,setDeposit] = useState({amount:'',deposit_method:'bank_transfer',payment_reference:''});
+  const [beneficiary,setBeneficiary] = useState({country_code:'IN',country_name:'India',recipient_name:'',payout_currency:'INR',payout_method:'bank_account',bank_name:'',bank_account_reference:'',iban:'',mobile_number:'',city:'',account_type:'',routing_code:'',branch_name:''});
+  const [walletTransfer,setWalletTransfer] = useState({mobile:'',amount:'',passcode:''});
+  const [passcode,setPasscode] = useState('');
+  const [support,setSupport] = useState({subject:'',category:'account',description:''});
+  const [withdraw,setWithdraw] = useState({wallet_type:'main',payout_method:'botim_pay',amount_aed:'',mobile_number:'',bank_name:'',account_holder_name:'',iban:'',passcode:''});
+  const [requestReason,setRequestReason] = useState({});
+
+  const loadData = useCallback(async () => {
+    setLoading(true); setError('');
+    const specs = [
+      ['profile',supabase.from('profiles').select('user_id,full_name,phone').eq('user_id',user.id).maybeSingle()],
+      ['kyc',supabase.from('kyc_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle()],
+      ['wallet',supabase.from('wallets').select('id,status,currency').eq('user_id',user.id).maybeSingle()],
+      ['ledger',supabase.from('wallet_transactions').select('amount,entry_type,status,description,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30)],
+      ['rewardsWallet',supabase.from('rewards_wallets').select('id,currency').eq('user_id',user.id).maybeSingle()],
+      ['rewardsLedger',supabase.from('rewards_wallet_transactions').select('amount_aed,entry_type,description,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30)],
+      ['deposits',supabase.from('deposit_requests').select('id,amount,deposit_method,payment_reference,status,created_at,admin_notes').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30)],
+      ['beneficiaries',supabase.from('beneficiaries').select('id,country_code,country_name,recipient_name,payout_currency,payout_method,bank_name,bank_account_reference,iban,mobile_number,city,account_type,routing_code,branch_name').eq('user_id',user.id).order('created_at',{ascending:false})],
+      ['remittances',supabase.from('remittance_requests').select('id,amount_aed,fee_aed,total_payable_aed,payout_currency,exchange_rate,recipient_amount,status,remittance_reference,reward_mode,reward_currency,reward_amount_local,reward_amount_aed,reward_slot_status,created_at,beneficiary_id').eq('user_id',user.id).order('created_at',{ascending:false}).limit(30)],
+      ['walletTransfers',supabase.from('wallet_transfers').select('id,sender_user_id,recipient_user_id,amount,status,created_at').or('sender_user_id.eq.'+user.id+',recipient_user_id.eq.'+user.id).order('created_at',{ascending:false}).limit(30)],
+      ['notifications',supabase.from('customer_notifications').select('id,event_type,title,body,is_read,created_at,route').eq('user_id',user.id).order('created_at',{ascending:false}).limit(15)],
+      ['tickets',supabase.from('support_tickets').select('id,subject,category,description,status,staff_reply,created_at,updated_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(20)],
+      ['promotion',supabase.from('remittance_reward_promotion').select('enabled,expires_at').limit(1).maybeSingle()],
+      ['role',supabase.from('user_roles').select('role').eq('user_id',user.id).maybeSingle()]
+    ];
+    const results = await Promise.all(specs.map(async ([key,promise]) => [key,await promise]));
+    const next = {...data};
+    for (const [key,res] of results) {
+      if (res.error && !['PGRST116'].includes(res.error.code)) {
+        if (['profile','kyc','wallet','ledger','rewardsWallet','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','role'].includes(key)) setError(res.error.message);
+      } else next[key] = res.data ?? (['ledger','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets'].includes(key) ? [] : null);
+    }
+    setData(next);
+    if (next.profile?.full_name) setKyc(v=>({...v,legal_name:v.legal_name||next.profile.full_name}));
+    if (next.profile?.phone) setKyc(v=>({...v,mobile_number:v.mobile_number||next.profile.phone}));
+    setLoading(false);
+  },[user.id]);
+  useEffect(()=>{loadData()},[loadData]);
+
+  const mainBalance = useMemo(()=>data.ledger.filter(x=>x.status==='posted').reduce((s,x)=>s+(Number(x.amount)*signed(x.entry_type)),0),[data.ledger]);
+  const rewardsBalance = useMemo(()=>data.rewardsLedger.reduce((s,x)=>s+(Number(x.amount_aed)*(x.entry_type==='reward_credit'?1:-1)),0),[data.rewardsLedger]);
+  const approved = data.kyc?.status === 'approved';
+  const setField = (setter,key,value)=>setter(v=>({...v,[key]:value}));
+  const act = async (fn) => {
+    setBusy(true);setError('');setMessage('');
+    try { const result=await fn(); if(result?.error) throw result.error; setMessage(result?.message||'Your request has been submitted.'); await loadData(); }
+    catch(e){setError(e?.message||'Unable to complete this action.');}
+    finally{setBusy(false);}
+  };
+  const submitKyc = e => {e.preventDefault();return act(async()=>{
+    const digits=kyc.emirates_id_number.replace(/\D/g,'');
+    if(digits.length!==15) throw new Error('Please enter the 15-digit Emirates ID number.');
+    if(kyc.emirates_id_expiry_date && kyc.emirates_id_issue_date && kyc.emirates_id_expiry_date<=kyc.emirates_id_issue_date) throw new Error('Emirates ID expiry date must be after the issue date.');
+    const {error}=await supabase.from('kyc_applications').insert({...kyc,emirates_id_number:digits,monthly_salary_aed:kyc.monthly_salary_aed?Number(kyc.monthly_salary_aed):null,user_id:user.id,status:'pending'});
+    if(error) throw error; return {message:'KYC submitted. Our compliance team will review it.'};
+  })};
+  const submitDeposit = e => {e.preventDefault();return act(async()=>{
+    const amount=Number(deposit.amount);
+    if(!Number.isFinite(amount)||amount<100||amount>5000) throw new Error('Deposit amount must be between AED 100 and AED 5,000.');
+    const {error}=await supabase.from('deposit_requests').insert({user_id:user.id,amount,currency:'AED',deposit_method:deposit.deposit_method,payment_reference:deposit.payment_reference.trim(),status:'pending'});
+    if(error) throw error;setDeposit({amount:'',deposit_method:'bank_transfer',payment_reference:''});return {message:'Deposit request submitted. Funds are added after admin verification.'};
+  })};
+  const submitBeneficiary = e => {e.preventDefault();return act(async()=>{
+    const row={...beneficiary,user_id:user.id};
+    if(!row.recipient_name.trim()) throw new Error('Enter the beneficiary name.');
+    const {error}=await supabase.from('beneficiaries').insert(row);
+    if(error) throw error;return {message:'Beneficiary saved.'};
+  })};
+  const submitWalletTransfer = e => {e.preventDefault();return act(async()=>{
+    const amount=Number(walletTransfer.amount);
+    if(!Number.isFinite(amount)||amount<=0) throw new Error('Enter a valid transfer amount.');
+    if(!walletTransfer.passcode) throw new Error('Enter your wallet passcode.');
+    const {error}=await supabase.rpc('send_wallet_transfer_secure',{p_mobile_number:walletTransfer.mobile.trim(),p_amount:amount,p_request_id:crypto.randomUUID(),p_passcode:walletTransfer.passcode});
+    if(error) throw error;setWalletTransfer({mobile:'',amount:'',passcode:''});return {message:'Wallet transfer completed.'};
+  })};
+  const savePasscode = e => {e.preventDefault();return act(async()=>{
+    if(!/^\d{6}$/.test(passcode)) throw new Error('Wallet passcode must contain 6 digits.');
+    const {error}=await supabase.rpc('set_wallet_passcode',{p_passcode:passcode});
+    if(error) throw error;setPasscode('');return {message:'Wallet passcode saved securely.'};
+  })};
+  const submitSupport = e => {e.preventDefault();return act(async()=>{
+    const {error}=await supabase.from('support_tickets').insert({user_id:user.id,...support,status:'open'});
+    if(error) throw error;setSupport({subject:'',category:'account',description:''});return {message:'Support ticket submitted.'};
+  })};
+  const submitWithdrawal = e => {e.preventDefault();return act(async()=>{
+    const amount=Number(withdraw.amount_aed);
+    if(!Number.isFinite(amount)||amount<=0) throw new Error('Enter a valid withdrawal amount.');
+    if(!withdraw.passcode) throw new Error('Enter your wallet passcode.');
+    const {error}=await supabase.rpc('create_customer_withdrawal_request',{p_wallet_type:withdraw.wallet_type,p_payout_method:withdraw.payout_method,p_amount_aed:amount,p_bank_name:withdraw.bank_name||null,p_account_holder_name:withdraw.account_holder_name||null,p_iban:withdraw.iban||null,p_mobile_number:withdraw.mobile_number||null,p_passcode:withdraw.passcode});
+    if(error) throw error;setWithdraw(v=>({...v,amount_aed:'',passcode:''}));return {message:'Withdrawal request submitted for review.'};
+  })};
+  const requestAction = (kind,id) => act(async()=>{
+    const reason=(requestReason[id]||'').trim();if(reason.length<5)throw new Error('Please enter a reason of at least 5 characters.');
+    const rpc=kind==='refund'?'request_remittance_refund':'request_remittance_cancellation';
+    const {error}=await supabase.rpc(rpc,{p_request_id:id,p_reason:reason});if(error)throw error;
+    return {message:kind==='refund'?'Refund request submitted.':'Cancellation request submitted.'};
+  });
+  const transferRewards = e => {e.preventDefault();return act(async()=>{
+    const amount=Number(withdraw.amount_aed);if(!Number.isFinite(amount)||amount<=0)throw new Error('Enter a valid amount.');
+    if(!withdraw.passcode)throw new Error('Enter your wallet passcode.');
+    const {error}=await supabase.rpc('transfer_rewards_to_main_wallet',{p_amount_aed:amount,p_passcode:withdraw.passcode});if(error)throw error;
+    setWithdraw(v=>({...v,amount_aed:'',passcode:''}));return {message:'Rewards moved to your AED Wallet.'};
+  })};
+
+  const kycStatus = data.kyc?.status || 'not_submitted';
+  const title = NAV.find(x=>x[0]===tab)?.[1] || 'Overview';
+  const status = s => <span className={'fr-status fr-status-'+String(s||'pending').toLowerCase().replaceAll('_','-')}>{String(s||'pending').replaceAll('_',' ')}</span>;
+  const field = (label,key,type='text',required=true,placeholder='') => <label className="fr-field">{label}<input type={type} required={required} value={kyc[key]??''} placeholder={placeholder} onChange={e=>setField(setKyc,key,e.target.value)}/></label>;
+  const openTab = t=>{setTab(t);setMobileNav(false);setMessage('');setError('')};
+
+  return <div className="fr-app">
+    <aside className={'fr-sidebar '+(mobileNav?'fr-sidebar-open':'')}>
+      <div className="fr-brand"><span className="fr-brand-icon"><ArrowUpRight size={21}/></span><span>flash<span>remit</span><small>.ae</small></span><button className="fr-mobile-close" onClick={()=>setMobileNav(false)}><X/></button></div>
+      <div className="fr-side-caption">CUSTOMER MENU</div>
+      <nav>{NAV.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>openTab(id)}><Icon size={17}/><span>{label}</span>{id==='kyc'&&kycStatus!=='approved'&&<i/>}</button>)}</nav>
+      <div className="fr-sidebar-bottom"><div className="fr-user-mini"><span>{(data.profile?.full_name||user.email||'F').slice(0,1).toUpperCase()}</span><div><b>{data.profile?.full_name||'Flash Remit customer'}</b><small>{user.email}</small></div></div><button className="fr-logout" onClick={onSignOut}><LogOut size={16}/> Sign out</button></div>
+    </aside>
+    {mobileNav&&<button className="fr-scrim" onClick={()=>setMobileNav(false)} aria-label="Close navigation"/>}
+    <main className="fr-main">
+      <header className="fr-topbar"><button className="fr-menu" onClick={()=>setMobileNav(true)}><Menu/></button><div><small>FLASH REMIT / CUSTOMER</small><h1>{title}</h1></div><div className="fr-top-user"><span>{user.email}</span><button onClick={()=>openTab('overview')} aria-label="Notifications"><Bell size={18}/>{data.notifications.some(n=>!n.is_read)&&<i/>}</button></div></header>
+      <div className="fr-content">
+        {message&&<div className="fr-alert fr-alert-ok">{message}</div>}{error&&<div className="fr-alert fr-alert-error">{error}</div>}
+        {loading?<div className="fr-loading">Loading your secure account…</div>:<>
+        {tab==='overview'&&<><div className="fr-welcome"><div><span className="fr-kicker">YOUR FLASH REMIT ACCOUNT</span><h2>Hello, {(data.profile?.full_name||user.email?.split('@')[0]||'there').split(' ')[0]}.</h2><p>Manage your AED wallet, beneficiaries and transfers from one place.</p></div><div className="fr-kyc-chip">{status(kycStatus)}</div></div>
+          <div className="fr-metrics"><div className="fr-metric"><span><Wallet/> AED WALLET</span><b>{money(mainBalance)}</b><small>{data.wallet?.status==='active'?'Active wallet':'Wallet becomes available after KYC approval'}</small></div><div className="fr-metric"><span><Gift/> REWARDS WALLET</span><b>{money(rewardsBalance)}</b><small>Promotional cashback balance</small></div><div className="fr-metric"><span><Send/> TRANSFERS</span><b>{data.remittances.length}</b><small>Recent remittance requests</small></div></div>
+          {!approved&&<div className="fr-callout"><ShieldCheck/><div><b>Complete identity verification</b><p>Submit your details for review. Wallet deposits, beneficiary management and transfers unlock after approval.</p></div><button onClick={()=>openTab('kyc')}>Complete KYC <ArrowUpRight size={15}/></button></div>}
+          <div className="fr-section-head"><div><h3>Recent activity</h3><p>Your latest wallet entries and remittance requests.</p></div><button onClick={()=>openTab('wallet')}>View wallet activity</button></div>
+          <div className="fr-panel"><ActivityTable rows={data.ledger.slice(0,6)}/></div>
+          <div className="fr-section-head"><div><h3>Quick actions</h3><p>Common account tasks.</p></div></div><div className="fr-quick-grid"><button onClick={()=>openTab('add-money')}><Plus/>Add Money</button><button onClick={()=>openTab('beneficiaries')}><Users/>Manage beneficiaries</button><button onClick={()=>openTab('wallet-transfer')}><ArrowLeftRight/>Wallet transfer</button><button onClick={()=>openTab('support')}><CircleHelp/>Contact support</button></div>
+        </>}
+        {tab==='kyc'&&<><SectionIntro title="Identity verification" text="Complete your customer details. No Emirates ID photo upload is required."/><div className="fr-panel fr-form-panel">{data.kyc&&<div className="fr-kyc-current">Current application: {status(data.kyc.status)} {data.kyc.admin_notes&&<p>Review note: {data.kyc.admin_notes}</p>}</div>}
+          {approved?<div className="fr-approved"><BadgeCheck/><h3>Your identity is verified</h3><p>Your approved KYC is on file. Wallet and beneficiary services are available.</p></div>:<form className="fr-form-grid" onSubmit={submitKyc}>
+            {field('Full legal name','legal_name')}{field('Email address','email','email')}{field('Mobile number','mobile_number','tel')}{field('Date of birth','date_of_birth','date')}{field('Nationality','nationality')}{field('Residential address','residential_address','text',false)}
+            {field('Emirates ID number (15 digits)','emirates_id_number','text',true,'784XXXXXXXXXXXX')}
+            {field('Emirates ID issue date','emirates_id_issue_date','date')}{field('Emirates ID expiry date','emirates_id_expiry_date','date')}{field('Employer name','employer_name')}{field('Monthly salary (AED)','monthly_salary_aed','number',false)}
+            <div className="fr-form-note">Your personal information is submitted securely for compliance review. Emirates ID must contain 15 digits.</div>
+            <button className="fr-primary" disabled={busy}>{busy?'Submitting…':'Submit for verification'}</button>
+          </form>}</div></>}
+        {tab==='wallet'&&<><SectionIntro title="AED Wallet" text="Your AED wallet balance is calculated from posted ledger entries. Wallet balances are not manually editable."/><div className="fr-wallet-hero"><span>AVAILABLE AED BALANCE</span><b>{money(mainBalance)}</b><small>{data.wallet?.status||'Not yet created'}</small></div><div className="fr-panel"><PanelTitle title="Wallet activity"/><ActivityTable rows={data.ledger}/></div></>}
+        {tab==='rewards'&&<><SectionIntro title="Rewards Wallet" text="View promotional cashback, move eligible cashback to your AED Wallet, or request a withdrawal."/><div className="fr-wallet-hero fr-rewards-hero"><span>REWARDS WALLET BALANCE</span><b>{money(rewardsBalance)}</b><small>Separate from your main AED Wallet</small></div><div className="fr-panel fr-form-panel"><PanelTitle title="Move rewards to AED Wallet"/><form className="fr-inline-form" onSubmit={transferRewards}><label className="fr-field">Amount in AED<input type="number" min="0.01" step="0.01" required value={withdraw.amount_aed} onChange={e=>setField(setWithdraw,'amount_aed',e.target.value)}/></label><label className="fr-field">6-digit wallet passcode<input type="password" inputMode="numeric" maxLength="6" value={withdraw.passcode} onChange={e=>setField(setWithdraw,'passcode',e.target.value)} required/></label><button className="fr-primary" disabled={busy}>Move to AED Wallet</button></form><PanelTitle title="Rewards activity"/><ActivityTable rows={data.rewardsLedger.map(x=>({...x,amount:x.amount_aed,entry_type:x.entry_type==='reward_credit'?'rewards_credit':'withdrawal_debit'}))}/></div>
+          <div className="fr-panel fr-form-panel"><PanelTitle title="Withdraw rewards"/><p className="fr-muted">Withdrawals are reviewed by the finance team. Enter the payout details saved for your account.</p><form className="fr-form-grid" onSubmit={submitWithdrawal}><label className="fr-field">Withdrawal amount (AED)<input type="number" min="0.01" step="0.01" required value={withdraw.amount_aed} onChange={e=>setField(setWithdraw,'amount_aed',e.target.value)}/></label><label className="fr-field">Payout method<select value={withdraw.payout_method} onChange={e=>setField(setWithdraw,'payout_method',e.target.value)}><option value="botim_pay">BOTIM Pay</option><option value="uae_bank">UAE bank transfer</option></select></label>{withdraw.payout_method==='botim_pay'?<label className="fr-field">BOTIM mobile number<input value={withdraw.mobile_number} onChange={e=>setField(setWithdraw,'mobile_number',e.target.value)} required/></label>:<><label className="fr-field">Bank name<input value={withdraw.bank_name} onChange={e=>setField(setWithdraw,'bank_name',e.target.value)} required/></label><label className="fr-field">Account holder name<input value={withdraw.account_holder_name} onChange={e=>setField(setWithdraw,'account_holder_name',e.target.value)} required/></label><label className="fr-field">IBAN<input value={withdraw.iban} onChange={e=>setField(setWithdraw,'iban',e.target.value)} required/></label></>}<label className="fr-field">Wallet passcode<input type="password" inputMode="numeric" maxLength="6" value={withdraw.passcode} onChange={e=>setField(setWithdraw,'passcode',e.target.value)} required/></label><button className="fr-primary" disabled={busy}>Request withdrawal</button></form></div></>}
+        {tab==='add-money'&&<><SectionIntro title="Add Money" text="Submit a deposit reference. Your wallet is credited only after the finance team verifies the payment."/><div className="fr-panel fr-form-panel"><form className="fr-form-grid" onSubmit={submitDeposit}><label className="fr-field">Amount (AED)<input type="number" min="100" max="5000" step="0.01" required value={deposit.amount} onChange={e=>setField(setDeposit,'amount',e.target.value)}/></label><label className="fr-field">Payment method<select value={deposit.deposit_method} onChange={e=>setField(setDeposit,'deposit_method',e.target.value)}><option value="bank_transfer">Bank transfer</option><option value="botim_pay">BOTIM Pay / PayBy</option><option value="cash_deposit">Cash deposit</option></select></label><label className="fr-field fr-span-2">Payment reference number<input required value={deposit.payment_reference} onChange={e=>setField(setDeposit,'payment_reference',e.target.value)} placeholder="Enter bank / payment reference"/></label><p className="fr-form-note">Do not upload a receipt. Keep your payment reference for verification. Deposits are available after KYC approval.</p><button className="fr-primary" disabled={busy||!approved}>Submit deposit request</button>{!approved&&<p className="fr-muted">Complete KYC approval before submitting a deposit.</p>}</form></div><div className="fr-panel"><PanelTitle title="Deposit history"/><SimpleTable rows={data.deposits} columns={[['amount',v=>money(v)],['deposit_method'],['payment_reference'],['status',status],['created_at',dateText]]}/></div></>}
+        {tab==='beneficiaries'&&<><SectionIntro title="Beneficiaries" text="Save recipient bank accounts, mobile wallets or cash-pickup details."/><div className="fr-panel fr-form-panel">{!approved?<div className="fr-callout"><ShieldCheck/><div><b>KYC approval required</b><p>Beneficiary management unlocks after your identity is approved.</p></div></div>:<form className="fr-form-grid" onSubmit={submitBeneficiary}><label className="fr-field">Destination country<select value={beneficiary.country_code} onChange={e=>{const c={IN:['India','INR'],PK:['Pakistan','PKR'],NP:['Nepal','NPR'],BD:['Bangladesh','BDT'],LK:['Sri Lanka','LKR'],CN:['China','CNY'],VN:['Vietnam','VND'],TH:['Thailand','THB'],MY:['Malaysia','MYR'],SG:['Singapore','SGD'],ES:['Spain','EUR'],IT:['Italy','EUR'],FR:['France','EUR'],DE:['Germany','EUR'],NL:['Netherlands','EUR'],GB:['United Kingdom','GBP'],US:['United States','USD'],CA:['Canada','CAD'],AU:['Australia','AUD']}[e.target.value];setBeneficiary(v=>({...v,country_code:e.target.value,country_name:c[0],payout_currency:c[1]}));}}>{[['IN','India'],['PK','Pakistan'],['NP','Nepal'],['BD','Bangladesh'],['LK','Sri Lanka'],['CN','China'],['VN','Vietnam'],['TH','Thailand'],['MY','Malaysia'],['SG','Singapore'],['ES','Spain'],['IT','Italy'],['FR','France'],['DE','Germany'],['NL','Netherlands'],['GB','United Kingdom'],['US','United States'],['CA','Canada'],['AU','Australia']].map(([v,l])=><option value={v} key={v}>{l}</option>)}</select></label><label className="fr-field">Payout method<select value={beneficiary.payout_method} onChange={e=>setField(setBeneficiary,'payout_method',e.target.value)}><option value="bank_account">Bank account</option><option value="mobile_wallet">Mobile wallet</option><option value="cash_pickup">Cash pickup</option></select></label><label className="fr-field">Beneficiary full name<input required value={beneficiary.recipient_name} onChange={e=>setField(setBeneficiary,'recipient_name',e.target.value)}/></label>{beneficiary.payout_method==='bank_account'&&<><label className="fr-field">Bank name<input value={beneficiary.bank_name} onChange={e=>setField(setBeneficiary,'bank_name',e.target.value)}/></label><label className="fr-field">Account number<input value={beneficiary.bank_account_reference} onChange={e=>setField(setBeneficiary,'bank_account_reference',e.target.value)}/></label><label className="fr-field">IBAN (if applicable)<input value={beneficiary.iban} onChange={e=>setField(setBeneficiary,'iban',e.target.value)}/></label><label className="fr-field">IFSC / routing code<input value={beneficiary.routing_code} onChange={e=>setField(setBeneficiary,'routing_code',e.target.value)}/></label><label className="fr-field">Branch name<input value={beneficiary.branch_name} onChange={e=>setField(setBeneficiary,'branch_name',e.target.value)}/></label><label className="fr-field">City<input value={beneficiary.city} onChange={e=>setField(setBeneficiary,'city',e.target.value)}/></label><label className="fr-field">Account type<select value={beneficiary.account_type} onChange={e=>setField(setBeneficiary,'account_type',e.target.value)}><option value="">Select account type</option><option>Savings</option><option>Current</option></select></label></>}{beneficiary.payout_method==='mobile_wallet'&&<label className="fr-field">Mobile wallet number<input required value={beneficiary.mobile_number} onChange={e=>setField(setBeneficiary,'mobile_number',e.target.value)}/></label>}<button className="fr-primary" disabled={busy}>Save beneficiary</button></form>}</div><div className="fr-panel"><PanelTitle title="Saved beneficiaries"/>{data.beneficiaries.length===0?<Empty text="No beneficiaries saved yet."/>:<div className="fr-beneficiary-list">{data.beneficiaries.map(b=><div key={b.id}><span className="fr-avatar">{b.country_code}</span><div><b>{b.recipient_name}</b><small>{b.country_name} · {b.payout_method.replaceAll('_',' ')}</small></div><strong>{b.payout_currency}</strong></div>)}</div>}</div></>}
+        {tab==='wallet-transfer'&&<><SectionIntro title="Wallet-to-wallet transfer" text="Send AED to another verified Flash Remit customer using their registered mobile number."/><div className="fr-panel fr-form-panel"><form className="fr-form-grid" onSubmit={submitWalletTransfer}><label className="fr-field">Recipient mobile number<input type="tel" required value={walletTransfer.mobile} onChange={e=>setField(setWalletTransfer,'mobile',e.target.value)} placeholder="+971…"/></label><label className="fr-field">Amount (AED)<input type="number" min="0.01" step="0.01" required value={walletTransfer.amount} onChange={e=>setField(setWalletTransfer,'amount',e.target.value)}/></label><label className="fr-field">6-digit wallet passcode<input type="password" inputMode="numeric" maxLength="6" required value={walletTransfer.passcode} onChange={e=>setField(setWalletTransfer,'passcode',e.target.value)}/></label><p className="fr-form-note">Transfers are processed securely by the existing wallet RPC. Confirm the recipient's mobile number before sending.</p><button className="fr-primary" disabled={busy||!approved||data.wallet?.status!=='active'}>Send AED</button>{!approved&&<p className="fr-muted">KYC approval is required.</p>}</form></div><div className="fr-panel fr-form-panel"><PanelTitle title="Set or update wallet passcode"/><form className="fr-inline-form" onSubmit={savePasscode}><label className="fr-field">New 6-digit passcode<input type="password" inputMode="numeric" maxLength="6" required value={passcode} onChange={e=>setPasscode(e.target.value)}/></label><button className="fr-secondary" disabled={busy}>Save passcode</button></form></div><div className="fr-panel"><PanelTitle title="Wallet transfer history"/><SimpleTable rows={data.walletTransfers} columns={[['amount',v=>money(v)],['status',status],['created_at',dateText]]}/></div></>}
+        {tab==='transfers'&&<><SectionIntro title="Remittances" text="Review your transfer history, promotional rewards and cancellation/refund requests."/><div className="fr-callout"><Clock3/><div><b>Live transfer quotes are being connected</b><p>We will enable new remittance submissions only after a live exchange-rate source is connected. The calculator's sample rates are not used to process payments.</p></div></div><div className="fr-panel"><PanelTitle title="Transfer history"/>{data.remittances.length===0?<Empty text="No remittances yet."/>:data.remittances.map(r=><div className="fr-transfer-row" key={r.id}><div><b>{money(r.amount_aed)} · {r.payout_currency}</b><small>{dateText(r.created_at)} · {r.remittance_reference||'Reference pending'}</small><small>{r.reward_mode==='none'?'No reward':r.reward_mode.replaceAll('_',' ')+': '+Number(r.reward_amount_local||0).toLocaleString()+' '+(r.reward_currency||'')}</small></div><div>{status(r.status)}{['pending','processing'].includes(r.status)&&<div className="fr-row-actions"><input placeholder="Reason (min 5 chars)" value={requestReason[r.id]||''} onChange={e=>setRequestReason(v=>({...v,[r.id]:e.target.value}))}/><button onClick={()=>requestAction('cancel',r.id)} disabled={busy}>Request cancellation</button><button onClick={()=>requestAction('refund',r.id)} disabled={busy}>Request refund</button></div>}</div></div>)}</div></>}
+        {tab==='support'&&<><SectionIntro title="Support centre" text="Create a support ticket and track replies from the Flash Remit team."/><div className="fr-panel fr-form-panel"><form className="fr-form-grid" onSubmit={submitSupport}><label className="fr-field">Subject<input minLength="4" maxLength="140" required value={support.subject} onChange={e=>setField(setSupport,'subject',e.target.value)}/></label><label className="fr-field">Category<select value={support.category} onChange={e=>setField(setSupport,'category',e.target.value)}>{['account','kyc','deposit','wallet','transfer','beneficiary','technical','other'].map(x=><option key={x} value={x}>{x}</option>)}</select></label><label className="fr-field fr-span-2">Describe the issue<textarea minLength="10" maxLength="5000" required rows="5" value={support.description} onChange={e=>setField(setSupport,'description',e.target.value)}/></label><button className="fr-primary" disabled={busy}>Submit support ticket</button></form></div><div className="fr-panel"><PanelTitle title="Your support tickets"/>{data.tickets.length===0?<Empty text="No support tickets."/>:data.tickets.map(t=><div className="fr-ticket" key={t.id}><div><b>{t.subject}</b><small>{t.category} · {dateText(t.created_at)}</small>{t.staff_reply&&<p>Team reply: {t.staff_reply}</p>}</div>{status(t.status)}</div>)}</div></>}
+        </>}
+      </div>
+    </main>
+  </div>;
+}
+
+function SectionIntro({title,text}){return <div className="fr-page-intro"><h2>{title}</h2><p>{text}</p></div>}
+function PanelTitle({title}){return <div className="fr-panel-title"><h3>{title}</h3></div>}
+function Empty({text}){return <div className="fr-empty">{text}</div>}
+function ActivityTable({rows}){return rows.length===0?<Empty text="No wallet activity yet."/>:<div className="fr-table-wrap"><table className="fr-table"><thead><tr><th>Activity</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>{rows.map((r,i)=><tr key={r.id||i}><td>{String(r.description||r.entry_type||'Wallet entry').replaceAll('_',' ')}</td><td className={signed(r.entry_type)>0?'fr-positive':'fr-negative'}>{signed(r.entry_type)>0?'+':'−'}{money(r.amount)}</td><td>{String(r.status||'posted').replaceAll('_',' ')}</td><td>{dateText(r.created_at)}</td></tr>)}</tbody></table></div>}
+function SimpleTable({rows,columns}){return rows.length===0?<Empty text="Nothing to display yet."/>:<div className="fr-table-wrap"><table className="fr-table"><thead><tr>{columns.map(([k])=><th key={k}>{k.replaceAll('_',' ')}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={r.id||i}>{columns.map(([k,fmt])=><td key={k}>{fmt?fmt(r[k]):r[k]||'—'}</td>)}</tr>)}</tbody></table></div>}
