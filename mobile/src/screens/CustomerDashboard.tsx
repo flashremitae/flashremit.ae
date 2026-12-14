@@ -22,7 +22,7 @@ function Field({label,value,onChangeText,placeholder,keyboardType,secureTextEntr
 function Btn({title,onPress,disabled,secondary}:any) {
  return <Pressable onPress={onPress} disabled={disabled} style={[st.btn,secondary&&st.btnAlt,disabled&&st.disabled]}><Text style={[st.btnText,secondary&&st.btnAltText]}>{title}</Text></Pressable>;
 }
-function Card({children}:any){return <View style={st.card}>{children}</View>;}
+function Card({children,style}:any){return <View style={[st.card,style]}>{children}</View>;}
 function Head({title,note}:any){return <View style={st.head}><Text style={st.h2}>{title}</Text>{note?<Text style={st.muted}>{note}</Text>:null}</View>;}
 function Status({value}:any){return <Text style={st.status}>{String(value||'pending').replaceAll('_',' ').toUpperCase()}</Text>;}
 
