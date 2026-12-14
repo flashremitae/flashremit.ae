@@ -9,21 +9,20 @@
     "backgroundColor": "#061638",
     "android": {
       "package": "com.flashremit.app",
-      "versionCode": 2,
-      "adaptiveIcon": {
-        "backgroundColor": "#061638",
-        "foregroundImage": "./assets/adaptive-icon.png"
-      }
+      "versionCode": 2
     },
     "ios": {
       "bundleIdentifier": "com.flashremit.app"
     },
     "plugins": [
       "expo-secure-store",
-      ["expo-notifications", {
-        "color": "#0B5FFF",
-        "defaultChannel": "transactions"
-      }]
+      [
+        "expo-notifications",
+        {
+          "color": "#0B5FFF",
+          "defaultChannel": "transactions"
+        }
+      ]
     ],
     "extra": {
       "eas": {
