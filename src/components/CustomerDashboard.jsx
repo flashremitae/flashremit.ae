@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import AdminDashboard from './AdminDashboard';
 import {
   Activity, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, BadgeCheck, Bell, Building2,
   CircleHelp, Clock3, CreditCard, FileCheck2, Gift, Home, LogOut, Menu, Plus, Send,
@@ -134,6 +135,8 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const status = s => <span className={'fr-status fr-status-'+String(s||'pending').toLowerCase().replaceAll('_','-')}>{String(s||'pending').replaceAll('_',' ')}</span>;
   const field = (label,key,type='text',required=true,placeholder='') => <label className="fr-field">{label}<input type={type} required={required} value={kyc[key]??''} placeholder={placeholder} onChange={e=>setField(setKyc,key,e.target.value)}/></label>;
   const openTab = t=>{setTab(t);setMobileNav(false);setMessage('');setError('')};
+
+  if (!loading && data.role?.role) return <AdminDashboard user={user} role={data.role.role} onSignOut={onSignOut}/>;
 
   return <div className="fr-app">
     <aside className={'fr-sidebar '+(mobileNav?'fr-sidebar-open':'')}>
