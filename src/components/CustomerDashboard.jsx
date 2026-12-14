@@ -114,7 +114,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
     const amount=Number(withdraw.amount_aed);
     if(!Number.isFinite(amount)||amount<=0) throw new Error('Enter a valid withdrawal amount.');
     if(!withdraw.passcode) throw new Error('Enter your wallet passcode.');
-    const {error}=await supabase.rpc('create_customer_withdrawal_request',{p_wallet_type:withdraw.wallet_type,p_payout_method:withdraw.payout_method,p_amount_aed:amount,p_bank_name:withdraw.bank_name||null,p_account_holder_name:withdraw.account_holder_name||null,p_iban:withdraw.iban||null,p_mobile_number:withdraw.mobile_number||null,p_passcode:withdraw.passcode});
+    const {error}=await supabase.rpc('create_customer_withdrawal_request',{p_wallet_type:tab==='rewards'?'rewards':'main',p_payout_method:withdraw.payout_method,p_amount_aed:amount,p_bank_name:withdraw.bank_name||null,p_account_holder_name:withdraw.account_holder_name||null,p_iban:withdraw.iban||null,p_mobile_number:withdraw.mobile_number||null,p_passcode:withdraw.passcode});
     if(error) throw error;setWithdraw(v=>({...v,amount_aed:'',passcode:''}));return {message:'Withdrawal request submitted for review.'};
   })};
   const requestAction = (kind,id) => act(async()=>{
