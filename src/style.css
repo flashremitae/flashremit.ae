@@ -284,3 +284,19 @@
 
 /* Reward payout choices */
 .reward-choice-heading{margin:26px 0 14px}.reward-choice-heading h3{margin:0 0 6px;color:#fff;font-size:clamp(18px,2vw,22px)}.reward-choice-heading p{margin:0;color:rgba(255,255,255,.76)}.reward-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}.reward-choice-card{padding:18px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:rgba(255,255,255,.075)}.reward-choice-icon{display:inline-flex;align-items:center;justify-content:center;min-width:42px;height:42px;padding:0 8px;border-radius:12px;background:rgba(255,255,255,.13);color:#fff;font-weight:800}.reward-choice-card h4{margin:13px 0 7px;color:#fff;font-size:17px}.reward-choice-card p{margin:0 0 12px;color:rgba(255,255,255,.82);line-height:1.55}.reward-choice-card small{display:block;color:#c7e4ff;line-height:1.5;font-weight:600}.reward-choice-disclaimer{margin:14px 0 0!important;color:rgba(255,255,255,.65)!important;font-size:12px;line-height:1.5}@media(max-width:640px){.reward-choice-grid{grid-template-columns:1fr}.reward-choice-card{padding:16px}}
+
+/* Live AED FX ticker */
+.fx-ticker{background:#06172e;color:#fff;padding:12px 0 10px;overflow:hidden}
+.fx-ticker-heading{max-width:1120px;margin:0 auto 9px;padding:0 24px;display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:9px;letter-spacing:1.25px;font-weight:800;color:#d8e8ee}
+.fx-ticker-heading>span{display:flex;align-items:center;gap:8px}
+.fx-ticker-heading small{font-size:9px;letter-spacing:0;font-weight:500;color:#93a9b9}
+.fx-live-dot,.fx-muted-dot{width:7px;height:7px;border-radius:50%;display:inline-block;background:#28d7a7;box-shadow:0 0 0 4px #28d7a71c}
+.fx-muted-dot{background:#d5a65b;box-shadow:0 0 0 4px #d5a65b1c}
+.fx-ticker-window{overflow:hidden;width:100%}.fx-ticker-track{display:flex;width:max-content;animation:fxTickerScroll 75s linear infinite}
+.fx-ticker-track:hover{animation-play-state:paused}.fx-ticker-group{display:flex;align-items:center;flex-shrink:0}
+.fx-ticker-item{display:flex;align-items:center;gap:8px;padding:0 22px;border-right:1px solid #29415a;white-space:nowrap;font-size:11px}
+.fx-ticker-item b{color:#d9e8ee}.fx-ticker-item strong{font:800 12px Manrope;color:#70dfce}.fx-ticker-item small{font-size:9px;color:#91a6b6}
+.fx-ticker-note{max-width:1120px;margin:8px auto 0;padding:0 24px;font-size:9px;color:#91a6b6}
+@keyframes fxTickerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:700px){.fx-ticker-heading{padding:0 18px}.fx-ticker-note{padding:0 18px}.fx-ticker-track{animation-duration:55s}}
+@media(prefers-reduced-motion:reduce){.fx-ticker-track{animation:none}}
