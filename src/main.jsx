@@ -27,11 +27,33 @@ const destinations = [
   { code: 'AU', name: 'Australia', currency: 'AUD', flag: '🇦🇺', rate: 0.41 }
 ];
 
+const destinationFacts={
+  IN: { iso3: 'IND', capital: 'New Delhi', attractions: 'Taj Mahal · Jaipur · Kerala backwaters · Varanasi'.split(' · ') },
+  PK: { iso3: 'PAK', capital: 'Islamabad', attractions: 'Faisal Mosque · Hunza Valley · Lahore Fort · Badshahi Mosque'.split(' · ') },
+  NP: { iso3: 'NPL', capital: 'Kathmandu', attractions: 'Mount Everest region · Pokhara · Lumbini · Chitwan National Park'.split(' · ') },
+  CN: { iso3: 'CHN', capital: 'Beijing', attractions: 'Great Wall · Forbidden City · Zhangjiajie · Terracotta Army'.split(' · ') },
+  BD: { iso3: 'BGD', capital: 'Dhaka', attractions: 'Sundarbans · Cox’s Bazar · Srimangal · Sixty Dome Mosque'.split(' · ') },
+  LK: { iso3: 'LKA', capital: 'Sri Jayawardenepura Kotte', attractions: 'Sigiriya · Ella · Galle Fort · Yala National Park'.split(' · ') },
+  VN: { iso3: 'VNM', capital: 'Hanoi', attractions: 'Ha Long Bay · Hoi An · Ho Chi Minh City · Phong Nha'.split(' · ') },
+  TH: { iso3: 'THA', capital: 'Bangkok', attractions: 'Grand Palace · Chiang Mai · Phuket · Ayutthaya'.split(' · ') },
+  MY: { iso3: 'MYS', capital: 'Kuala Lumpur', attractions: 'Petronas Towers · Langkawi · George Town · Mount Kinabalu'.split(' · ') },
+  SG: { iso3: 'SGP', capital: 'Singapore', attractions: 'Gardens by the Bay · Marina Bay Sands · Sentosa · Chinatown'.split(' · ') },
+  ES: { iso3: 'ESP', capital: 'Madrid', attractions: 'Sagrada Família · Alhambra · Prado Museum · Seville'.split(' · ') },
+  IT: { iso3: 'ITA', capital: 'Rome', attractions: 'Colosseum · Venice canals · Florence · Amalfi Coast'.split(' · ') },
+  FR: { iso3: 'FRA', capital: 'Paris', attractions: 'Eiffel Tower · Louvre · Mont-Saint-Michel · French Riviera'.split(' · ') },
+  DE: { iso3: 'DEU', capital: 'Berlin', attractions: 'Brandenburg Gate · Neuschwanstein Castle · Cologne Cathedral · Black Forest'.split(' · ') },
+  NL: { iso3: 'NLD', capital: 'Amsterdam', attractions: 'Canal Ring · Rijksmuseum · Keukenhof · Kinderdijk'.split(' · ') },
+  GB: { iso3: 'GBR', capital: 'London', attractions: 'Big Ben · Tower of London · Edinburgh Castle · Lake District'.split(' · ') },
+  US: { iso3: 'USA', capital: 'Washington, D.C.', attractions: 'Grand Canyon · Statue of Liberty · Yellowstone · Yosemite'.split(' · ') },
+  CA: { iso3: 'CAN', capital: 'Ottawa', attractions: 'Banff National Park · Niagara Falls · CN Tower · Old Québec'.split(' · ') },
+  AU: { iso3: 'AUS', capital: 'Canberra', attractions: 'Sydney Opera House · Great Barrier Reef · Uluru · Great Ocean Road'.split(' · ') }
+};
+
 function App() {
   const [amount, setAmount] = useState('1000');
   const [destination, setDestination] = useState('IN');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showDestinations, setShowDestinations] = useState(false);
+  const [showDestinations, setShowDestinations] = useState(false);\n  const [activeDestination, setActiveDestination] = useState(null);\n  const [countryStats, setCountryStats] = useState({});\n  const [countryStatsLoading, setCountryStatsLoading] = useState(false);
   const [activeFaq, setActiveFaq] = useState(0);
   const [rewardRevealed, setRewardRevealed] = useState(false);
   const [authMode, setAuthMode] = useState(() => window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
@@ -48,6 +70,35 @@ function App() {
     window.addEventListener('popstate', syncPath);
     return () => window.removeEventListener('popstate', syncPath);
   }, []);
+
+  useEffect(() => {
+    let cancelled=false;
+    async function loadCountryStats(){
+      setCountryStatsLoading(true);
+      try{
+        const codes=destinations.map(d=>destinationFacts[d.code].iso3).join(';');
+        const indicators=['SP.POP.TOTL','BX.TRF.PWKR.CD.DT'];
+        const results=await Promise.all(indicators.map(async indicator=>{
+          const response=await fetch('https://api.worldbank.org/v2/country/'+codes+'/indicator/'+indicator+'?format=json&per_page=2000&date=2024:2025');
+          if(!response.ok) throw new Error('Country data is temporarily unavailable');
+          const payload=await response.json();
+          return (payload?.[1]||[]).filter(x=>x.value!==null).sort((a,b)=>Number(b.date)-Number(a.date));
+        }));
+        if(cancelled)return;
+        const next={};
+        for(const d of destinations){
+          const iso3=destinationFacts[d.code].iso3;
+          const population=results[0].find(x=>x.countryiso3code===iso3);
+          const remittance=results[1].find(x=>x.countryiso3code===iso3);
+          next[d.code]={population:population?.value??null,populationYear:population?.date??null,remittance:remittance?.value??null,remittanceYear:remittance?.date??null};
+        }
+        setCountryStats(next);
+      }catch(error){if(!cancelled) setCountryStats({});}
+      finally{if(!cancelled)setCountryStatsLoading(false);}
+    }
+    loadCountryStats();
+    return()=>{cancelled=true};
+  },[]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -170,7 +221,7 @@ function App() {
           <div className="swap-row"><span className="swap-line"/><span className="swap-icon"><ArrowDownUp size={16}/></span><span className="swap-line"/></div>
           <label className="field-label">They receive</label>
           <div className="receive-box"><div className="receive-value">{Math.round(received).toLocaleString('en-US')}</div><button className="currency-select" onClick={() => setShowDestinations(!showDestinations)}><span>{selected.flag}</span> {selected.currency} <ChevronDown size={15}/></button></div>
-          {showDestinations && <div className="destination-menu">{destinations.map(d => <button key={d.code} onClick={() => {setDestination(d.code);setShowDestinations(false)}}><span>{d.flag}</span><span>{d.name}</span><b>{d.currency}</b></button>)}</div>}
+          {showDestinations && <div className="destination-menu">{destinations.map(d => <button key={d.code} onClick={() => {setDestination(d.code);setShowDestinations(false)}}><img src={'https://flagcdn.com/w40/'+d.code.toLowerCase()+'.png'} alt="" loading="lazy"/><span>{d.name}</span><b>{d.currency}</b></button>)}</div>}
           <div className="calc-details"><div><span>Exchange rate</span><b>1 AED = {selected.rate.toFixed(2)} {selected.currency}</b></div><div><span>Transfer fee</span><b>{fee === 0 ? 'AED 0' : 'AED 10'}</b></div>{rewardEligible && <div className="reward-line"><span>Estimated extra reward</span><b>+{rewardCount.toLocaleString()} {selected.currency}</b></div>}</div>
           <div className="calc-total"><span>Total to pay</span><b>AED {(numericAmount + fee).toLocaleString('en-US', {maximumFractionDigits:2})}</b></div>
           <p className="disclaimer">Illustrative rate for website preview only. Final rates, fees and rewards are confirmed before a live transfer.</p>
@@ -183,7 +234,7 @@ function App() {
 
       <section className="section transfer-journey-section" aria-label="Transfer progress"><div className="section-heading centered"><div className="eyebrow">CLEAR AT EVERY STAGE</div><h2>Know where your money is.</h2><p>Follow the four stages from initiation to successful payout.</p></div><div className="journey-progress journey-home"><div className="journey-line"><span/></div><div className="journey-step is-done"><i>1</i><b>Transaction initiated</b><small>Your request is received</small></div><div className="journey-step is-done"><i>2</i><b>Amount verified</b><small>Payment checks completed</small></div><div className="journey-step is-active"><i>3</i><b>Processing payout</b><small>Funds are being sent</small></div><div className="journey-step"><i>4</i><b>Completed</b><small>Beneficiary payout confirmed</small></div></div><p className="journey-note"><ShieldCheck size={15}/> Your personal transfer tracker updates according to its recorded status.</p></section>
 
-      <section className="section destinations-section" id="destinations"><div className="section-heading"><div><div className="eyebrow">SEND TO THE PLACES THAT MATTER</div><h2>Home is never too far.</h2></div><a href="#destinations" className="text-link">Explore destinations <ArrowUpRight size={16}/></a></div><div className="destination-grid">{destinations.map(d => <button className={destination === d.code ? 'destination-tile selected' : 'destination-tile'} key={d.code} onClick={() => {setDestination(d.code);window.scrollTo({top:0,behavior:'smooth'})}}><span className="flag">{d.flag}</span><span className="dest-name">{d.name}</span><span className="dest-currency">{d.currency}</span><ArrowUpRight className="dest-arrow" size={16}/></button>)}</div></section>
+      <section className="section destinations-section" id="destinations"><div className="section-heading"><div><div className="eyebrow">SEND TO THE PLACES THAT MATTER</div><h2>Home is never too far.</h2></div><a href="#destinations" className="text-link">Explore destinations <ArrowUpRight size={16}/></a></div><div className="destination-grid">{destinations.map(d => <button className={destination === d.code ? 'destination-tile selected' : 'destination-tile'} key={d.code} onClick={() => {setDestination(d.code);setActiveDestination(d.code)}}><img className="destination-flag-img" src={'https://flagcdn.com/w80/'+d.code.toLowerCase()+'.png'} alt={d.name+' flag'} loading="lazy"/><span className="dest-name">{d.name}</span><span className="dest-currency">{d.currency}</span><ArrowUpRight className="dest-arrow" size={16}/></button>)}</div>{activeDestination&&(()=>{const d=destinations.find(x=>x.code===activeDestination);const f=destinationFacts[activeDestination];const stats=countryStats[activeDestination]||{};return <article className="destination-detail" key={activeDestination}><div className="destination-detail-head"><img src={'https://flagcdn.com/w160/'+d.code.toLowerCase()+'.png'} alt={d.name+' flag'}/><div><div className="eyebrow">DESTINATION GUIDE</div><h3>{d.name}</h3><span>{d.currency} · Capital: {f.capital}</span></div><button type="button" className="destination-detail-close" onClick={()=>setActiveDestination(null)} aria-label="Close destination details">×</button></div><div className="destination-stat-grid"><div><small>Population</small><b>{stats.population?Number(stats.population).toLocaleString('en-US'):'Loading data…'}</b><span>{stats.populationYear||'World Bank'}</span></div><div><small>Remittances received</small><b>{stats.remittance?'US$ '+(Number(stats.remittance)/1e9).toFixed(2)+' billion':'Loading data…'}</b><span>{stats.remittanceYear||'World Bank'}</span></div><div><small>Currency</small><b>{d.currency}</b><span>National currency</span></div><div><small>Capital city</small><b>{f.capital}</b><span>Capital</span></div></div><div className="destination-attractions"><h4>Popular places to visit</h4><div>{f.attractions.map(place=><span key={place}>{place}</span>)}</div></div><p className="destination-source">Population and personal remittance figures: World Bank indicators SP.POP.TOTL and BX.TRF.PWKR.CD.DT, latest available observation for 2024–2025. {countryStatsLoading?'Updating country statistics…':'Figures are subject to the reporting year shown.'}</p></article>})()}</section>
 
       <section className={rewardRevealed ? "reward-section reward-is-open" : "reward-section"} id="rewards"><button className="reward-art reward-art-button" type="button" aria-expanded={rewardRevealed} onClick={() => setRewardRevealed(v => !v)}><span className="reward-ring"><span>+1</span><small>EXTRA</small></span><span className="coin coin-a">₹</span><span className="coin coin-b">₨</span><span className="reward-caption">Tap to reveal<br/>your extra reward</span><span className="reward-art-hint">{rewardRevealed ? "Hide reward details" : "Reveal your reward"} <ArrowRight size={14}/></span></button><div className="reward-copy"><div className="eyebrow light-eyebrow">A LITTLE EXTRA GOES A LONG WAY</div><h2>More value on your<br/><em>India & Pakistan</em> transfers.</h2><p>Get an extra 1 INR or PKR for every AED transferred on eligible transactions.</p><div className="reward-rules"><div><b>AED 1,000–4,000</b><span>Eligible amount per transfer</span></div><div><b>4 transfers</b><span>Maximum per customer each UAE calendar month</span></div><div><b>+1 per AED</b><span>Extra INR or PKR reward</span></div></div><p className="reward-foot">The four-transfer monthly limit is shared across India and Pakistan. The offer applies to eligible transfers only.</p>{rewardRevealed && <div className="reward-reveal-panel" role="status"><div className="reward-reveal-heading"><span className="reward-live-dot"></span> YOUR EXTRA VALUE IS IN MOTION</div><div className="reward-slide-track"><div className="reward-virtual-card"><span className="virtual-card-brand">FLASH REMIT <small>REWARDS</small></span><span className="virtual-card-value">+1 <small>EXTRA</small></span><span className="virtual-card-bottom">INR / PKR FOR EVERY AED</span></div></div><div className="reward-examples"><div><small>Send AED 1,000</small><b>+1,000 INR / PKR</b></div><div><small>Send AED 2,500</small><b>+2,500 INR / PKR</b></div><div><small>Send AED 4,000</small><b>+4,000 INR / PKR</b></div></div><p>Choose India or Pakistan at transfer time. Up to four eligible transfers per month across both countries.</p></div>}</div></section>
 
