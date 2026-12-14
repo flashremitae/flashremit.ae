@@ -177,7 +177,7 @@
  .steps-orbit-core b{font-size:12px}.steps-orbit-core span{font-size:7px}.steps-orbit-core small{font-size:5px}
 }
 @media(prefers-reduced-motion:reduce){
- .reward-ring,.coin-a,.coin-b,.reward-live-dot,.reward-virtual-card,.orbit-step{animation:none!important}
+ .reward-ring,.coin-a,.coin-b,.reward-live-dot,.reward-virtual-card{animation:none!important}
  .reward-virtual-card{left:calc(50% - 110px)}
 }
 
