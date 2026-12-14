@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#061638",
     "android": {
-      "package": "com.flashremit.app",
+      "package": "com.flashremit.mobile",
       "versionCode": 2
     },
     "ios": {
