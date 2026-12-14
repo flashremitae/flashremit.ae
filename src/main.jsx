@@ -20,7 +20,7 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showDestinations, setShowDestinations] = useState(false);
   const [activeFaq, setActiveFaq] = useState(0);
-  const [authMode, setAuthMode] = useState(null);
+  const [authMode, setAuthMode] = useState(() => window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
   const [authName, setAuthName] = useState('');
@@ -30,6 +30,12 @@ function App() {
   const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
+    const syncPath = () => setAuthMode(window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
+    window.addEventListener('popstate', syncPath);
+    return () => window.removeEventListener('popstate', syncPath);
+  }, []);
+
+  useEffect(() => {
     if (!supabase) return;
     supabase.auth.getSession().then(({ data }) => setCurrentUser(data.session?.user ?? null));
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setCurrentUser(session?.user ?? null));
@@ -37,6 +43,7 @@ function App() {
   }, []);
 
   function openAuth(mode) {
+    window.history.pushState({}, '', mode === 'signup' ? '/register' : '/login');
     setAuthMode(mode);
     setAuthMessage('');
     setAuthError('');
@@ -59,6 +66,7 @@ function App() {
         if (error) throw error;
         if (data.session) {
           setCurrentUser(data.user);
+          window.history.replaceState({}, '', '/');
           setAuthMode(null);
           setAuthMessage('Your account has been created and you are signed in.');
         } else {
@@ -68,6 +76,7 @@ function App() {
         const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
         if (error) throw error;
         setCurrentUser(data.user);
+        window.history.replaceState({}, '', '/');
         setAuthMode(null);
         setAuthMessage('You are signed in successfully. Your session is saved in this browser.');
       }
@@ -82,7 +91,7 @@ function App() {
     if (!supabase) return;
     const { error } = await supabase.auth.signOut();
     if (error) setAuthError(error.message);
-    else { setCurrentUser(null); setAuthMode(null); setAuthMessage(''); }
+    else { window.history.replaceState({}, '', '/'); setCurrentUser(null); setAuthMode(null); setAuthMessage(''); }
   }
   const selected = destinations.find(d => d.code === destination) || destinations[0];
   const numericAmount = Math.max(0, Number(amount) || 0);
@@ -100,7 +109,7 @@ function App() {
 
   if (authMode) {
     return <div className="auth-shell">
-      <div className="auth-top"><a className="brand" href="#" onClick={(e) => {e.preventDefault();setAuthMode(null)}}><span className="brand-mark"><ArrowUpRight size={23}/></span><span>flash<span>remit</span><small>.ae</small></span></a><button className="auth-back" onClick={() => setAuthMode(null)}>Back to website</button></div>
+      <div className="auth-top"><a className="brand" href="#" onClick={(e) => {e.preventDefault();window.history.pushState({}, '', '/');setAuthMode(null)}}><span className="brand-mark"><ArrowUpRight size={23}/></span><span>flash<span>remit</span><small>.ae</small></span></a><button className="auth-back" onClick={() => {window.history.pushState({}, '', '/');setAuthMode(null)}}>Back to website</button></div>
       <main className="auth-main"><section className="auth-card">
         <div className="eyebrow">WELCOME TO FLASH REMIT</div>
         <h1>{authMode === 'signup' ? 'Create your account.' : 'Welcome back.'}</h1>
