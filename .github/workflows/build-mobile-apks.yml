@@ -36,7 +36,8 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_JSON" > google-services.customer.json
-          node -e "const c=require('./google-services.customer.json'); const p=c.client?.[0]?.client_info?.android_client_info?.package_name; if(p!=='com.flashremit.mobile'){console.error('Expected Firebase package com.flashremit.mobile; got',p||'missing');process.exit(1)}; console.log('Customer Firebase package verified')"
+          node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='com.flashremit.mobile'); if(!ok){console.error('Firebase JSON has no client for com.flashremit.mobile');process.exit(1)}; console.log('Customer Firebase package verified')"
+          cp google-services.customer.json google-services.json
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -44,6 +45,7 @@ jobs:
       - name: Build Customer APK with EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GOOGLE_SERVICES_JSON: ./google-services.json
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::error::Missing GitHub Actions secret EXPO_TOKEN"
@@ -75,7 +77,8 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_JSON" > google-services.admin.json
-          node -e "const c=require('./google-services.admin.json'); const p=c.client?.[0]?.client_info?.android_client_info?.package_name; if(p!=='com.flashremit.adminapp'){console.error('Expected Firebase package com.flashremit.adminapp; got',p||'missing');process.exit(1)}; console.log('Admin Firebase package verified')"
+          node -e "const c=require('./google-services.admin.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='com.flashremit.adminapp'); if(!ok){console.error('Firebase JSON has no client for com.flashremit.adminapp');process.exit(1)}; console.log('Admin Firebase package verified')"
+          cp google-services.admin.json google-services.json
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -83,6 +86,7 @@ jobs:
       - name: Build Admin APK with EAS
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          GOOGLE_SERVICES_JSON: ./google-services.json
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "::error::Missing GitHub Actions secret EXPO_TOKEN"
