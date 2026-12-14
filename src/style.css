@@ -180,3 +180,61 @@
  .reward-ring,.coin-a,.coin-b,.reward-live-dot,.reward-virtual-card,.orbit-step{animation:none!important}
  .reward-virtual-card{left:calc(50% - 110px)}
 }
+
+
+/* Four-stage remittance status tracker */
+.transfer-journey-section{padding-top:64px;padding-bottom:66px;background:linear-gradient(180deg,#f7fbfa,#fff)}
+.journey-progress{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1000px;margin:42px auto 0}
+.journey-line{position:absolute;top:17px;left:12.5%;right:12.5%;height:3px;background:#dce9e7;border-radius:5px}
+.journey-line span{display:block;width:66.66%;height:100%;background:linear-gradient(90deg,#0aa995,#58cbb8);border-radius:5px}
+.journey-step{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.journey-step i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff;border:2px solid #d4e3e1;color:#879b9b;font:800 12px Manrope;font-style:normal;box-shadow:0 0 0 6px #f7fbfa}
+.journey-step.is-done i{background:#0aa995;border-color:#0aa995;color:#fff}
+.journey-step.is-active i{background:#fff;border:2px solid #0aa995;color:#0a9d8d;box-shadow:0 0 0 6px #dff6f1,0 0 0 9px #dff6f180;animation:journeyPulse 2s infinite}
+.journey-step b{font:800 12px Manrope;color:#18344e}
+.journey-step small{font-size:10px;color:#81909e;line-height:1.4}
+.journey-note{display:flex;align-items:center;justify-content:center;gap:7px;margin:25px 0 0;color:#748596;font-size:10px}
+.journey-note svg{color:#0a9d8d}
+@keyframes journeyPulse{0%,100%{box-shadow:0 0 0 6px #dff6f1,0 0 0 9px #dff6f100}50%{box-shadow:0 0 0 6px #dff6f1,0 0 0 12px #dff6f155}}
+.fr-transfer-row-tracked{display:grid;grid-template-columns:minmax(170px,1fr) auto;gap:14px;padding:18px 0;border-bottom:1px solid #e8eef0}
+.fr-transfer-row-tracked:last-child{border-bottom:0}
+.fr-transfer-summary,.fr-transfer-status{display:flex;flex-direction:column;gap:6px}
+.fr-transfer-summary b{font-weight:800}
+.fr-transfer-summary small{font-size:11px;color:#82909c}
+.fr-transfer-status{align-items:flex-end}
+.fr-remit-progress{grid-column:1/-1;margin-top:8px;padding:15px 16px;border:1px solid #e4edec;border-radius:12px;background:#fbfdfd}
+.fr-remit-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.fr-remit-progress-head b{font:800 11px Manrope;color:#18344e}
+.fr-remit-progress-head span{font-size:10px;color:#0a9d8d;text-transform:capitalize;font-weight:800}
+.fr-remit-progress-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:relative}
+.fr-remit-stage{display:flex;align-items:flex-start;gap:8px;position:relative;min-width:0}
+.fr-remit-stage:before{content:'';position:absolute;left:27px;right:-7px;top:13px;height:2px;background:#e1e9e9;z-index:0}
+.fr-remit-stage:last-child:before{display:none}
+.fr-remit-stage i{flex:0 0 27px;width:27px;height:27px;border:1.5px solid #d6e2e2;border-radius:50%;background:#fff;display:grid;place-items:center;color:#82939a;font:800 9px Manrope;font-style:normal;z-index:1}
+.fr-remit-stage.is-done i{background:#0aa995;border-color:#0aa995;color:#fff}
+.fr-remit-stage.is-done:before{background:#0aa995}
+.fr-remit-stage.is-current i{border:2px solid #0aa995;color:#0a9d8d;box-shadow:0 0 0 4px #dff6f1}
+.fr-remit-stage>div{display:grid;gap:4px;padding-top:3px;min-width:0}
+.fr-remit-stage b{font:800 9px Manrope;color:#314b60;line-height:1.35}
+.fr-remit-stage small{font-size:8px;line-height:1.35;color:#8a98a2}
+.fr-remit-progress.is-stopped{border-color:#f0d9d7;background:#fffafa}
+.fr-remit-progress.is-stopped .fr-remit-progress-head span,.fr-remit-progress-note{color:#a85b55}
+.fr-remit-progress-note{font-size:9px;line-height:1.5;margin:12px 0 0;color:#788a96}
+@media(max-width:700px){
+ .transfer-journey-section{padding-top:48px;padding-bottom:50px}
+ .journey-progress{gap:4px;margin-top:32px}
+ .journey-line{top:14px;left:12%;right:12%}
+ .journey-step{gap:7px}
+ .journey-step i{width:30px;height:30px;font-size:10px;box-shadow:0 0 0 4px #f7fbfa}
+ .journey-step b{font-size:9px;line-height:1.3}
+ .journey-step small{font-size:8px}
+ .fr-transfer-row-tracked{grid-template-columns:1fr auto}
+ .fr-remit-progress{padding:12px 9px}
+ .fr-remit-progress-track{gap:3px}
+ .fr-remit-stage{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+ .fr-remit-stage:before{left:24px;right:-4px;top:12px}
+ .fr-remit-stage>div{padding-top:0}
+ .fr-remit-stage b{font-size:8px}
+ .fr-remit-stage small{font-size:7px}
+}
+@media(prefers-reduced-motion:reduce){.journey-step.is-active i{animation:none}}
