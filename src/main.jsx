@@ -105,7 +105,7 @@ function App() {
     ['Can I transfer between Flash Remit wallets?', 'Wallet-to-wallet transfers are part of the planned Flash Remit experience. Availability and limits will be shown clearly when the feature is activated.']
   ];
 
-  if (currentUser && !authMode) return <CustomerDashboard user={currentUser} onSignOut={signOut}/>;
+  if (currentUser) return <CustomerDashboard user={currentUser} onSignOut={signOut}/>;
 
   if (authMode) {
     return <div className="auth-shell">
