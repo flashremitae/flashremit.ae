@@ -35,7 +35,7 @@ jobs:
             echo "Firebase secret is not available in this pull-request context; validating the app without the optional local file."
           else
             printf '%s' "$GOOGLE_SERVICES_CUSTOMER_JSON" > google-services.json
-            node -e "const c=require('./google-services.json'); const a=c.client?.[0]?.client_info?.android_client_info?.package_name; if(a!=='com.flashremit.app') { console.error('Firebase package mismatch:', a || 'missing'); process.exit(1); } console.log('Firebase package verified:', a)"
+            node -e "const c=require('./google-services.json'); const a=c.client?.[0]?.client_info?.android_client_info?.package_name; if(a!=='com.flashremit.mobile') { console.error('Firebase package mismatch:', a || 'missing'); process.exit(1); } console.log('Firebase package verified:', a)"
           fi
       - run: npm install --no-audit --no-fund
       - run: npx expo install --check
