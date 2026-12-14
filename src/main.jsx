@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { supabase, supabaseConfigPresent } from './lib/supabase';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, ArrowRight, ArrowUpRight, BadgeCheck, Banknote, ChevronDown, CircleHelp, Globe2, LockKeyhole, Menu, ShieldCheck, Smartphone, Wallet, X, Zap } from 'lucide-react';
 import './style.css';
@@ -18,6 +19,68 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showDestinations, setShowDestinations] = useState(false);
   const [activeFaq, setActiveFaq] = useState(0);
+  const [authMode, setAuthMode] = useState(null);
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authMessage, setAuthMessage] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setCurrentUser(data.session?.user ?? null));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => setCurrentUser(session?.user ?? null));
+    return () => listener.subscription.unsubscribe();
+  }, []);
+
+  function openAuth(mode) {
+    setAuthMode(mode);
+    setAuthMessage('');
+    setAuthError('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function submitAuth(event) {
+    event.preventDefault();
+    setAuthBusy(true);
+    setAuthMessage('');
+    setAuthError('');
+    try {
+      if (!supabaseConfigPresent || !supabase) throw new Error('Supabase configuration is missing. Check the Netlify environment variables and redeploy.');
+      if (authMode === 'signup') {
+        const { data, error } = await supabase.auth.signUp({
+          email: authEmail.trim(),
+          password: authPassword,
+          options: { data: { full_name: authName.trim() }, emailRedirectTo: window.location.origin }
+        });
+        if (error) throw error;
+        if (data.session) {
+          setCurrentUser(data.user);
+          setAuthMessage('Your account has been created and you are signed in.');
+        } else {
+          setAuthMessage('Registration received. Please check your email and confirm your address before signing in.');
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
+        if (error) throw error;
+        setCurrentUser(data.user);
+        setAuthMessage('You are signed in successfully. Your session is saved in this browser.');
+      }
+    } catch (error) {
+      setAuthError(error?.message || 'Something went wrong. Please try again.');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function signOut() {
+    if (!supabase) return;
+    const { error } = await supabase.auth.signOut();
+    if (error) setAuthError(error.message);
+    else { setCurrentUser(null); setAuthMode(null); setAuthMessage(''); }
+  }
   const selected = destinations.find(d => d.code === destination) || destinations[0];
   const numericAmount = Math.max(0, Number(amount) || 0);
   const fee = numericAmount >= 800 ? 0 : numericAmount >= 100 ? 10 : 0;
@@ -30,6 +93,29 @@ function App() {
     ['Can I transfer between Flash Remit wallets?', 'Wallet-to-wallet transfers are part of the planned Flash Remit experience. Availability and limits will be shown clearly when the feature is activated.']
   ];
 
+  if (authMode) {
+    return <div className="auth-shell">
+      <div className="auth-top"><a className="brand" href="#" onClick={(e) => {e.preventDefault();setAuthMode(null)}}><span className="brand-mark"><ArrowUpRight size={23}/></span><span>flash<span>remit</span><small>.ae</small></span></a><button className="auth-back" onClick={() => setAuthMode(null)}>Back to website</button></div>
+      <main className="auth-main"><section className="auth-card">
+        <div className="eyebrow">WELCOME TO FLASH REMIT</div>
+        <h1>{authMode === 'signup' ? 'Create your account.' : 'Welcome back.'}</h1>
+        <p>{authMode === 'signup' ? 'Register with your email to get started.' : 'Sign in to continue to your Flash Remit account.'}</p>
+        {currentUser && <div className="auth-success">Signed in as {currentUser.email}</div>}
+        {authMessage && <div className="auth-success" role="status">{authMessage}</div>}
+        {authError && <div className="auth-error" role="alert">{authError}</div>}
+        {!currentUser && <form onSubmit={submitAuth} className="auth-form">
+          {authMode === 'signup' && <label>Full name<input autoComplete="name" required value={authName} onChange={e => setAuthName(e.target.value)} placeholder="Your full name"/></label>}
+          <label>Email address<input type="email" autoComplete="email" required value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com"/></label>
+          <label>Password<input type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} minLength={6} required value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="At least 6 characters"/></label>
+          <button className="btn btn-primary btn-full" type="submit" disabled={authBusy}>{authBusy ? 'Please wait…' : authMode === 'signup' ? 'Create account' : 'Log in'} <ArrowRight size={17}/></button>
+        </form>}
+        {currentUser && <button className="btn btn-dark btn-full" onClick={signOut}>Sign out</button>}
+        <div className="auth-switch">{authMode === 'signup' ? 'Already have an account?' : "Don't have an account?"} <button onClick={() => openAuth(authMode === 'signup' ? 'login' : 'signup')}>{authMode === 'signup' ? 'Log in' : 'Sign up'}</button></div>
+        <small className="auth-note">Identity verification may be required before wallet and transfer features are enabled.</small>
+      </section></main>
+    </div>;
+  }
+
   return <div className="site-shell">
     <div className="topline"><span><Zap size={14}/> A smarter way to send from the UAE</span><span className="topline-right"><ShieldCheck size={14}/> Secure transfers • Clear fees • Helpful support</span></div>
     <header className="header">
@@ -37,7 +123,7 @@ function App() {
       <nav className={menuOpen ? 'nav open' : 'nav'}>
         <a href="#how">How it works</a><a href="#destinations">Destinations</a><a href="#rewards">Rewards</a><a href="#wallets">Wallets</a><a href="#help">Help</a>
       </nav>
-      <div className="header-actions"><a className="login-link" href="#login">Log in</a><a className="btn btn-dark btn-small" href="#get-started">Get started <ArrowRight size={15}/></a><button className="menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X/> : <Menu/>}</button></div>
+      <div className="header-actions"><button className="login-link nav-auth-button" onClick={() => openAuth('login')}>Log in</button><button className="btn btn-dark btn-small" onClick={() => openAuth('signup')}>Get started <ArrowRight size={15}/></button><button className="menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">{menuOpen ? <X/> : <Menu/>}</button></div>
     </header>
 
     <main>
@@ -60,7 +146,7 @@ function App() {
           <div className="calc-details"><div><span>Exchange rate</span><b>1 AED = {selected.rate.toFixed(2)} {selected.currency}</b></div><div><span>Transfer fee</span><b>{fee === 0 ? 'AED 0' : 'AED 10'}</b></div>{rewardEligible && <div className="reward-line"><span>Estimated extra reward</span><b>+{rewardCount.toLocaleString()} {selected.currency}</b></div>}</div>
           <div className="calc-total"><span>Total to pay</span><b>AED {(numericAmount + fee).toLocaleString('en-US', {maximumFractionDigits:2})}</b></div>
           <p className="disclaimer">Illustrative rate for website preview only. Final rates, fees and rewards are confirmed before a live transfer.</p>
-          <a href="#login" className="btn btn-primary btn-full">Start a transfer <ArrowRight size={17}/></a>
+          <button onClick={() => openAuth('login')} className="btn btn-primary btn-full">Start a transfer <ArrowRight size={17}/></button>
         </div>
         <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
       </section>
@@ -77,7 +163,7 @@ function App() {
 
       <section className="faq-section section" id="help"><div className="faq-intro"><div className="eyebrow">NEED A HAND?</div><h2>Good questions.<br/><em>Clear answers.</em></h2><p>Find out more about sending, rewards and wallet features.</p><a href="mailto:support@flashremit.ae" className="text-link">Contact support <ArrowUpRight size={16}/></a></div><div className="faq-list">{faqs.map(([q,a],i) => <div className={activeFaq===i?'faq-item active':'faq-item'} key={q}><button onClick={() => setActiveFaq(activeFaq===i?-1:i)}><span>{q}</span><span className="faq-plus">{activeFaq===i?'−':'+'}</span></button>{activeFaq===i && <p>{a}</p>}</div>)}</div></section>
     </main>
-    <footer className="footer"><div className="footer-top"><a className="brand brand-footer" href="#"><span className="brand-mark"><ArrowUpRight size={23}/></span><span>flash<span>remit</span><small>.ae</small></span></a><p>Closer to home, with clarity at every step.</p><a href="#get-started" className="btn btn-primary">Get started <ArrowRight size={16}/></a></div><div className="footer-bottom"><span>© 2026 Flash Remit. All rights reserved.</span><span>Rates and services are subject to confirmation and applicable approvals.</span></div></footer>
+    <footer className="footer"><div className="footer-top"><a className="brand brand-footer" href="#"><span className="brand-mark"><ArrowUpRight size={23}/></span><span>flash<span>remit</span><small>.ae</small></span></a><p>Closer to home, with clarity at every step.</p><button onClick={() => openAuth('signup')} className="btn btn-primary">Get started <ArrowRight size={16}/></button></div><div className="footer-bottom"><span>© 2026 Flash Remit. All rights reserved.</span><span>Rates and services are subject to confirmation and applicable approvals.</span></div></footer>
   </div>;
 }
 
