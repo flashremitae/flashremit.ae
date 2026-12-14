@@ -12,7 +12,7 @@ export default function AdminDashboard({user,role,onSignOut}){
  const load=useCallback(async()=>{
   setLoading(true);setError('');
   const tables=['kyc_applications','deposit_requests','remittance_requests','remittance_cancellation_requests','refund_requests','customer_withdrawal_requests','buy_aed_orders','profiles','support_tickets','admin_notifications','remittance_reward_promotion'];
-  const result=await Promise.all(tables.map(async t=>[t,await supabase.from(t).select('*').order(t==='remittance_reward_promotion'?'updated_at':'created_at',{ascending:false}).limit(100)]));
+  const result=await Promise.all(tables.map(async t=>[t,await supabase.from(t).select('*').order(['remittance_reward_promotion','buy_aed_settings'].includes(t)?'updated_at':'created_at',{ascending:false}).limit(100)]));
   const next={};for(const [t,r] of result){if(r.error){next[t]=[];setError(v=>v||t+': '+r.error.message)}else next[t]=r.data||[]}
   setRows(next);
   const p=next.remittance_reward_promotion?.[0];if(p)setPromotion({enabled:p.enabled,expires_on:p.expires_at?new Date(p.expires_at).toISOString().slice(0,10):''});
