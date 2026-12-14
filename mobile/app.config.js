@@ -5,8 +5,21 @@ module.exports = ({ config }) => {
   const isAdmin = variant === 'admin';
   const packageName = isAdmin ? 'com.flashremit.adminapp' : 'com.flashremit.mobile';
   const firebaseFile = isAdmin ? './google-services.admin.json' : './google-services.customer.json';
-  const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ||
-    (fs.existsSync(firebaseFile) ? firebaseFile : undefined);
+
+  if (!fs.existsSync(firebaseFile)) {
+    throw new Error(`Missing Firebase configuration for ${variant}: ${firebaseFile}`);
+  }
+
+  const firebaseConfig = JSON.parse(fs.readFileSync(firebaseFile, 'utf8'));
+  const hasMatchingClient = firebaseConfig.client?.some(
+    client => client.client_info?.android_client_info?.package_name === packageName
+  );
+
+  if (!hasMatchingClient) {
+    throw new Error(`Firebase configuration ${firebaseFile} has no client for ${packageName}`);
+  }
+
+  console.log(`[Flash Remit] ${variant} app uses ${firebaseFile} for ${packageName}`);
 
   return {
     ...config,
@@ -14,7 +27,7 @@ module.exports = ({ config }) => {
     android: {
       ...config.android,
       package: packageName,
-      ...(googleServicesFile ? { googleServicesFile } : {}),
+      googleServicesFile: firebaseFile,
     },
     extra: {
       ...config.extra,
