@@ -106,7 +106,7 @@ function App() {
         const codes=destinations.map(d=>destinationFacts[d.code]?.iso3).filter(Boolean).join(';');
         const indicators=['SP.POP.TOTL','BX.TRF.PWKR.CD.DT'];
         const results=await Promise.all(indicators.map(async indicator=>{
-          const response=await fetch('https://api.worldbank.org/v2/country/all/indicator/'+indicator+'?format=json&per_page=20000&date=2024:2025');
+          const response=await fetch('https://api.worldbank.org/v2/country/all/indicator/'+indicator+'?format=json&per_page=1000&date=2024:2025');
           if(!response.ok) throw new Error('Country data is temporarily unavailable');
           const payload=await response.json();
           return (payload?.[1]||[]).filter(x=>x.value!==null).sort((a,b)=>Number(b.date)-Number(a.date));
