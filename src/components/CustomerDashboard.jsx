@@ -10,7 +10,7 @@ import {
 const NAV = [
   ['overview','Overview',Home],['kyc','Identity verification',FileCheck2],['wallet','AED Wallet',Wallet],
   ['rewards','Rewards Wallet',Gift],['add-money','Add Money',Plus],['beneficiaries','Beneficiaries',Users],
-  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['buy-aed','Buy AED',ArrowUpRight],['transfers','Remittances',Send],['support','Support',CircleHelp]
+  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['buy-aed','Buy AED',ArrowUpRight],['transfers','Remittances',Send],['support','Support',CircleHelp],['profile','My Profile',UserRound]
 ];
 const money = n => 'AED ' + Number(n || 0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dateText = d => d ? new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}) : '—';
@@ -42,6 +42,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const [beneficiary,setBeneficiary] = useState({country_code:'IN',country_name:'India',recipient_name:'',payout_currency:'INR',payout_method:'bank_account',bank_name:'',bank_account_reference:'',iban:'',mobile_number:'',city:'',account_type:'',routing_code:'',branch_name:''});
   const [walletTransfer,setWalletTransfer] = useState({mobile:'',amount:'',passcode:''});
   const [passcode,setPasscode] = useState('');
+  const [profileUsername,setProfileUsername] = useState('');
   const [support,setSupport] = useState({subject:'',category:'account',description:''});
   const [rewardMove,setRewardMove] = useState({amount_aed:'',passcode:''});
   const [buyAed,setBuyAed] = useState({sender_name:'',inr_amount:'',transfer_date:'',payment_method:'upi',bank_name:'',payment_reference:''});
@@ -51,7 +52,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const loadData = useCallback(async (silent=false) => {
     if(!silent) setLoading(true); setError('');
     const specs = [
-      ['profile',supabase.from('profiles').select('user_id,full_name,phone,customer_id').eq('user_id',user.id).maybeSingle()],
+      ['profile',supabase.from('profiles').select('user_id,full_name,phone,username,customer_id').eq('user_id',user.id).maybeSingle()],
       ['kyc',supabase.from('kyc_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle()],
       ['wallet',supabase.from('wallets').select('id,status,currency').eq('user_id',user.id).maybeSingle()],
       ['ledger',supabase.from('wallet_transactions').select('id,amount,entry_type,status,description,created_at,reference_type,reference_id').eq('user_id',user.id).order('created_at',{ascending:false})],
@@ -78,6 +79,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
       } else next[key] = res.data ?? (['ledger','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','buyAedMethods','buyAedOrders','depositPaymentMethods'].includes(key) ? [] : null);
     }
     setData(prev=>({...prev,...next}));
+    if(next.profile) setProfileUsername(next.profile.username||'');
     if (next.kyc?.status === 'approved') setTab(t=>t==='kyc'?'overview':t);
     if (next.kyc) setKyc(v=>({...v,
       legal_name:next.kyc.legal_name||v.legal_name,
@@ -103,7 +105,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const rewardsBalance = useMemo(()=>data.rewardsLedger.reduce((s,x)=>s+(Number(x.amount_aed)*(x.entry_type==='reward_credit'?1:-1)),0),[data.rewardsLedger]);
   const approved = data.kyc?.status === 'approved';
   const registeredMobile = String(data.profile?.phone || data.kyc?.mobile_number || user.phone || '').replace(/\D/g,'');
-  const customerId = registeredMobile.length >= 5 ? 'RM_' + registeredMobile.slice(-5) : 'RM_PENDING';
+  const customerId = data.profile?.customer_id || 'Pending assignment';
   const whatsappSupportUrl = (reason, transfer = null) => {
     const lines = [
       'Hello Flash Remit Support, I need help with a transfer.',
@@ -125,6 +127,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
     catch(e){setError(e?.message||'Unable to complete this action.');}
     finally{setBusy(false);}
   };
+  const saveProfile = e => {e.preventDefault();return act(async()=>{const username=profileUsername.trim().toLowerCase();if(!/^[a-z0-9_]{3,24}$/.test(username))throw new Error('Username must be 3–24 characters using letters, numbers or underscores.');const {error}=await supabase.from('profiles').update({username}).eq('user_id',user.id);if(error)throw error;return {message:'Your username has been saved.'};});};
   const submitKyc = e => {e.preventDefault();return act(async()=>{
     const digits=kyc.emirates_id_number.replace(/\D/g,'');
     if(digits.length!==15) throw new Error('Please enter the 15-digit Emirates ID number.');
@@ -267,11 +270,12 @@ export default function CustomerDashboard({ user, onSignOut }) {
           <div className="fr-panel"><PanelTitle title="Buy AED order history"/><SimpleTable rows={data.buyAedOrders} columns={[[ 'inr_amount',v=>'INR '+Number(v||0).toLocaleString('en-IN')],['aed_amount',v=>money(v)],['inr_per_aed',v=>Number(v||0).toFixed(4)],['payment_method'],['status',status],['created_at',dateText]]}/></div>
         </>}
         {tab==='transfers'&&<><SectionIntro title="Remittances" text="Review your transfer history, promotional rewards and cancellation/refund requests."/><div className="fr-callout"><Clock3/><div><b>Customer remittance booking is not enabled yet</b><p>The homepage shows a reference market rate only. Booking will be enabled after server-locked payout quotes and verified payout routes are ready.</p></div></div><div className="fr-panel"><PanelTitle title="Transfer history"/>{data.remittances.length===0?<Empty text="No remittances yet."/>:data.remittances.map(r=><div className="fr-transfer-row fr-transfer-row-tracked" key={r.id}><div className="fr-transfer-summary"><b>{money(r.amount_aed)} · {r.payout_currency}</b><small>{dateText(r.created_at)} · {r.remittance_reference||'Reference pending'}</small><small>{r.reward_mode==='none'?'No reward':r.reward_mode.replaceAll('_',' ')+': '+Number(r.reward_amount_local||0).toLocaleString()+' '+(r.reward_currency||'')}</small></div><div className="fr-transfer-status">{status(r.status)}{['pending','processing'].includes(r.status)&&<div className="fr-row-actions"><input placeholder="Reason (min 5 chars)" value={requestReason[r.id]||''} onChange={e=>setRequestReason(v=>({...v,[r.id]:e.target.value}))}/><button onClick={()=>requestAction('cancel',r.id)} disabled={busy}>Request cancellation</button><button onClick={()=>requestAction('refund',r.id)} disabled={busy}>Request refund</button></div>}</div><RemittanceProgress status={r.status}/></div>)}</div></>}
+        {tab==='profile'&&<><SectionIntro title="My Profile" text="Your permanent Flash Remit customer identity and account username."/><div className="fr-panel fr-form-panel"><div className="fr-support-customer-id"><span>Permanent Customer ID</span><b>{data.profile?.customer_id||'Pending assignment'}</b><small>This ID is assigned to your account and is not generated from your mobile number.</small></div><form className="fr-form-grid" onSubmit={saveProfile}><label className="fr-field">Username<input required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" autoComplete="username" value={profileUsername} onChange={e=>setProfileUsername(e.target.value.toLowerCase())} placeholder="Choose a unique username"/><small>3–24 letters, numbers or underscores.</small></label><label className="fr-field">Full name<input value={data.profile?.full_name||''} readOnly/></label><label className="fr-field">Registered phone<input value={data.profile?.phone||''} readOnly/></label><label className="fr-field">Email<input value={user.email||''} readOnly/></label><button className="fr-primary" disabled={busy}>Save username</button></form></div></>}
         {tab==='support'&&<><SectionIntro title="Support centre" text="Get help with your account or a transfer. Transfer-related questions can be sent directly to our WhatsApp support team."/>
           <div className="fr-panel fr-form-panel">
             <PanelTitle title="WhatsApp transfer support"/>
             <p>Choose the reason for contacting us. WhatsApp will open with a message already prepared using your Flash Remit customer details.</p>
-            <div className="fr-support-customer-id"><span>Your Flash Remit customer ID</span><b>{customerId}</b><small>{registeredMobile.length>=5?'Generated from the last five digits of your registered mobile number.':'Add a valid mobile number to your profile to generate your customer ID.'}</small></div>
+            <div className="fr-support-customer-id"><span>Your Flash Remit customer ID</span><b>{customerId}</b><small>Permanent ID assigned to your account. Contact support if you believe it is missing.</small></div>
             <div className="fr-support-actions">
               {[
                 ['Incorrect amount sent','I sent an incorrect amount and need help correcting my transfer.'],
