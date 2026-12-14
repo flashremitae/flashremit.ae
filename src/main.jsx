@@ -67,6 +67,9 @@ function App() {
   const [fxRateState, setFxRateState] = useState('loading');
   const [activeFaq, setActiveFaq] = useState(0);
   const [rewardRevealed, setRewardRevealed] = useState(false);
+  const [walletDemoNumber, setWalletDemoNumber] = useState('050 XXX 1234');
+  const [walletDemoAmount, setWalletDemoAmount] = useState('50');
+  const [walletDemoSent, setWalletDemoSent] = useState(false);
   const [authMode, setAuthMode] = useState(() => window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -307,7 +310,51 @@ function App() {
 
       <section className={rewardRevealed ? "reward-section reward-is-open" : "reward-section"} id="rewards"><button className="reward-art reward-art-button" type="button" aria-expanded={rewardRevealed} onClick={() => setRewardRevealed(v => !v)}><span className="reward-ring"><span>+1</span><small>EXTRA</small></span><span className="coin coin-a">₹</span><span className="coin coin-b">₨</span><span className="reward-caption">Tap to reveal<br/>your extra reward</span><span className="reward-art-hint">{rewardRevealed ? "Hide reward details" : "Reveal your reward"} <ArrowRight size={14}/></span></button><div className="reward-copy"><div className="eyebrow light-eyebrow">A LITTLE EXTRA GOES A LONG WAY</div><h2>More value on your<br/><em>India & Pakistan</em> transfers.</h2><p>Get an extra 1 INR or PKR for every AED transferred on eligible transactions.</p><div className="reward-rules"><div><b>AED 1,000–4,000</b><span>Eligible amount per transfer</span></div><div><b>4 transfers</b><span>Maximum per customer each UAE calendar month</span></div><div><b>+1 per AED</b><span>Extra INR or PKR reward</span></div></div><p className="reward-foot">The four-transfer monthly limit is shared across India and Pakistan. The offer applies to eligible transfers only.</p>{rewardRevealed && <div className="reward-reveal-panel" role="status"><div className="reward-reveal-heading"><span className="reward-live-dot"></span> YOUR EXTRA VALUE IS IN MOTION</div><div className="reward-slide-track"><div className="reward-virtual-card"><span className="virtual-card-brand">FLASH REMIT <small>REWARDS</small></span><span className="virtual-card-value">+1 <small>EXTRA</small></span><span className="virtual-card-bottom">INR / PKR FOR EVERY AED</span></div></div><div className="reward-examples"><div><small>Send AED 1,000</small><b>+1,000 INR / PKR</b></div><div><small>Send AED 2,500</small><b>+2,500 INR / PKR</b></div><div><small>Send AED 4,000</small><b>+4,000 INR / PKR</b></div></div><p>Choose India or Pakistan at transfer time. Up to four eligible transfers per month across both countries.</p><div className="reward-choice-heading"><h3>Choose how you receive your reward</h3><p>Your eligible extra INR or PKR can be delivered in either of these ways:</p></div><div className="reward-choice-grid"><article className="reward-choice-card"><span className="reward-choice-icon">₹ / ₨</span><h4>Send it with your transaction</h4><p>The extra INR or PKR is added to your beneficiary’s payout and sent together with the remittance.</p><small>Extra currency included in the transfer</small></article><article className="reward-choice-card"><span className="reward-choice-icon">↗</span><h4>Get cashback in your Rewards Wallet</h4><p>Your reward is converted using the locked transfer exchange rate and credited to your separate Rewards Wallet.</p><small>Withdraw to your Kotak Mahindra Bank account in India, subject to verification and withdrawal availability.</small></article></div><p className="reward-choice-disclaimer">The Rewards Wallet balance is separate from your AED wallet. Bank withdrawals are subject to account ownership checks, applicable limits and service availability. These are reward options; a bank withdrawal is not completed by viewing this page.</p></div>}</div></section>
 
-      <section className="section wallet-section" id="wallets"><div className="wallet-copy"><div className="eyebrow">YOUR MONEY, YOUR CONTROL</div><h2>More than a transfer.<br/><em>A connected wallet experience.</em></h2><p>Keep track of your AED balance, move money between supported Flash Remit wallets, and see rewards separately from your available funds.</p><a href="#get-started" className="text-link">Explore the experience <ArrowRight size={16}/></a></div><div className="wallet-visual"><div className="wallet-card-main"><div className="wallet-card-top"><span>FLASH REMIT <small>WALLET</small></span><Wallet size={21}/></div><div className="wallet-balance-label">AVAILABLE BALANCE</div><div className="wallet-balance">AED ••••••</div><div className="wallet-card-bottom"><span>YOUR AED WALLET</span><span>•••• 2048</span></div></div><div className="reward-wallet-card"><span className="reward-wallet-icon"><Zap size={18}/></span><span><b>Rewards Wallet</b><small>Promotional cashback, tracked separately</small></span><ArrowUpRight size={18}/></div><div className="wallet-transfer-chip"><ArrowDownUp size={16}/> Wallet to wallet</div></div></section>
+      <section className="section connected-wallet-section" id="wallets">
+        <div className="connected-wallet-copy">
+          <div className="eyebrow">YOUR MONEY, YOUR CONTROL</div>
+          <h2>More than a transfer.<br/><em>A connected wallet experience.</em></h2>
+          <p>Send AED from your Flash Remit Wallet to friends and family using their registered mobile number. Keep your everyday wallet and Rewards Wallet clearly organised.</p>
+          <div className="wallet-benefit-list">
+            <span><ShieldCheck size={17}/> Secure, verified recipients</span>
+            <span><Smartphone size={17}/> Send using a mobile number</span>
+            <span><Zap size={17}/> Fast wallet-to-wallet transfers</span>
+          </div>
+          <div className="wallet-demo-note">Interactive preview only — no money moves and no real recipient is contacted.</div>
+        </div>
+        <div className="wallet-demo-panel">
+          <div className="wallet-demo-heading"><span>FLASH REMIT WALLET</span><small><i/> DEMO EXPERIENCE</small></div>
+          <div className="wallet-phones">
+            <div className="wallet-phone wallet-phone-sender">
+              <div className="phone-speaker"/>
+              <div className="phone-brand"><span className="brand-mark"><ArrowUpRight size={15}/></span> flashremit</div>
+              <div className="phone-label">YOUR AED WALLET</div>
+              <div className="phone-balance">AED 1,250.00</div>
+              <div className="phone-small-label">SEND TO</div>
+              <div className="phone-recipient"><Smartphone size={15}/> {walletDemoNumber || 'Mobile number'}</div>
+              <label className="phone-small-label" htmlFor="wallet-demo-amount">AMOUNT (AED)</label>
+              <input id="wallet-demo-amount" className="phone-amount-input" inputMode="decimal" type="number" min="1" max="1250" value={walletDemoAmount} onChange={e=>{setWalletDemoAmount(e.target.value);setWalletDemoSent(false)}}/>
+              <button className="wallet-demo-send" onClick={()=>setWalletDemoSent(true)} disabled={!walletDemoNumber.trim() || !(Number(walletDemoAmount)>0) || Number(walletDemoAmount)>1250}>Preview transfer <ArrowRight size={15}/></button>
+              <small className="phone-demo-caption">Illustrative balance and transfer</small>
+            </div>
+            <div className="wallet-transfer-arrow"><ArrowRight size={22}/><small>WALLET<br/>TO WALLET</small></div>
+            <div className="wallet-phone wallet-phone-recipient">
+              <div className="phone-speaker"/>
+              <div className="phone-brand"><span className="brand-mark"><ArrowUpRight size={15}/></span> flashremit</div>
+              <div className="recipient-avatar">F</div>
+              <b className="recipient-name">Friend or family</b>
+              <span className="recipient-mobile">{walletDemoNumber || 'Mobile number'}</span>
+              <div className="recipient-received">{walletDemoSent ? 'AED '+Number(walletDemoAmount).toFixed(2) : 'AED ••••'}</div>
+              <small>{walletDemoSent ? 'Demo transfer preview' : 'Amount received'}</small>
+              <div className={walletDemoSent?'recipient-status demo-complete':'recipient-status'}>{walletDemoSent ? '✓ Preview complete' : 'Waiting for preview'}</div>
+              <small className="phone-demo-caption">No real funds transferred</small>
+            </div>
+          </div>
+          <label className="wallet-demo-number-label" htmlFor="wallet-demo-number">Recipient mobile number</label>
+          <input id="wallet-demo-number" className="wallet-demo-number" value={walletDemoNumber} onChange={e=>{setWalletDemoNumber(e.target.value);setWalletDemoSent(false)}} placeholder="Enter demo mobile number"/>
+          <div className="wallet-demo-foot"><ShieldCheck size={15}/> Real transfers require an eligible account, verified recipient and sufficient available balance.</div>
+        </div>
+      </section>
 
       <section className="section how-section" id="how"><div className="section-heading centered"><div className="eyebrow">SIMPLE FROM START TO SENT</div><h2>Three steps. More peace of mind.</h2><p>Create, fund and send — a simple journey that keeps moving.</p></div><div className="steps-orbit" aria-label="Create your account, add money, send with clarity"><div className="steps-orbit-track"></div><div className="orbit-step orbit-step-one"><span className="step-number">01</span><div className="step-icon"><Smartphone/></div><h3>Create your account</h3><p>Register and complete the required identity verification.</p></div><div className="orbit-step orbit-step-two"><span className="step-number">02</span><div className="step-icon"><Wallet/></div><h3>Add money</h3><p>Choose an available way to fund your AED balance.</p></div><div className="orbit-step orbit-step-three"><span className="step-number">03</span><div className="step-icon"><ArrowUpRight/></div><h3>Send with clarity</h3><p>Choose a beneficiary, review the details and confirm.</p></div><div className="steps-orbit-core"><span>FLASH</span><b>REMIT</b><small>UAE → HOME</small></div></div></section>
 
