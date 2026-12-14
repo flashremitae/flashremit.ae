@@ -64,7 +64,20 @@ export default function CustomerDashboard({ user, onSignOut }) {
       } else next[key] = res.data ?? (['ledger','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','buyAedMethods','buyAedOrders'].includes(key) ? [] : null);
     }
     setData(next);
-    if (next.profile?.full_name) setKyc(v=>({...v,legal_name:v.legal_name||next.profile.full_name}));
+    if (next.kyc) setKyc(v=>({...v,
+      legal_name:next.kyc.legal_name||v.legal_name,
+      date_of_birth:next.kyc.date_of_birth||v.date_of_birth,
+      nationality:next.kyc.nationality||v.nationality,
+      residential_address:next.kyc.residential_address||v.residential_address,
+      email:next.kyc.email||v.email,
+      mobile_number:next.kyc.mobile_number||next.profile?.phone||v.mobile_number,
+      emirates_id_number:next.kyc.emirates_id_number||v.emirates_id_number,
+      emirates_id_issue_date:next.kyc.emirates_id_issue_date||v.emirates_id_issue_date,
+      emirates_id_expiry_date:next.kyc.emirates_id_expiry_date||v.emirates_id_expiry_date,
+      employer_name:next.kyc.employer_name||v.employer_name,
+      monthly_salary_aed:next.kyc.monthly_salary_aed??v.monthly_salary_aed
+    }));
+    else if (next.profile?.full_name) setKyc(v=>({...v,legal_name:v.legal_name||next.profile.full_name}));
     if (next.profile?.phone) setKyc(v=>({...v,mobile_number:v.mobile_number||next.profile.phone}));
     setLoading(false);
   },[user.id]);
@@ -85,7 +98,9 @@ export default function CustomerDashboard({ user, onSignOut }) {
     if(digits.length!==15) throw new Error('Please enter the 15-digit Emirates ID number.');
     if(kyc.emirates_id_expiry_date && kyc.emirates_id_issue_date && kyc.emirates_id_expiry_date<=kyc.emirates_id_issue_date) throw new Error('Emirates ID expiry date must be after the issue date.');
     const {error}=await supabase.from('kyc_applications').insert({...kyc,emirates_id_number:digits,monthly_salary_aed:kyc.monthly_salary_aed?Number(kyc.monthly_salary_aed):null,user_id:user.id,status:'pending'});
-    if(error) throw error; return {message:'KYC submitted. Our compliance team will review it.'};
+    if(error) throw error;
+    await supabase.from('profiles').update({full_name:kyc.legal_name.trim(),phone:kyc.mobile_number.trim()}).eq('user_id',user.id);
+    return {message:'KYC submitted. Our compliance team will review it.'};
   })};
   const submitDeposit = e => {e.preventDefault();return act(async()=>{
     const amount=Number(deposit.amount);
@@ -176,7 +191,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
           <div className="fr-section-head"><div><h3>Quick actions</h3><p>Common account tasks.</p></div></div><div className="fr-quick-grid"><button onClick={()=>openTab('add-money')}><Plus/>Add Money</button><button onClick={()=>openTab('beneficiaries')}><Users/>Manage beneficiaries</button><button onClick={()=>openTab('wallet-transfer')}><ArrowLeftRight/>Wallet transfer</button><button onClick={()=>openTab('support')}><CircleHelp/>Contact support</button></div>
         </>}
         {tab==='kyc'&&<><SectionIntro title="Identity verification" text="Complete your customer details. No Emirates ID photo upload is required."/><div className="fr-panel fr-form-panel">{data.kyc&&<div className="fr-kyc-current">Current application: {status(data.kyc.status)} {data.kyc.admin_notes&&<p>Review note: {data.kyc.admin_notes}</p>}</div>}
-          {approved?<div className="fr-approved"><BadgeCheck/><h3>Your identity is verified</h3><p>Your approved KYC is on file. Wallet and beneficiary services are available.</p></div>:<form className="fr-form-grid" onSubmit={submitKyc}>
+          {approved?<div className="fr-approved"><BadgeCheck/><h3>Your identity is verified</h3><p>Your approved KYC is on file. Wallet and beneficiary services are available.</p></div>:data.kyc&&['pending','under_review'].includes(data.kyc.status)?<div className="fr-approved"><Clock3/><h3>Your application is under review</h3><p>Your KYC details have been submitted. You can use wallet and remittance features after approval.</p></div>:<form className="fr-form-grid" onSubmit={submitKyc}>
             {field('Full legal name','legal_name')}{field('Email address','email','email')}{field('Mobile number','mobile_number','tel')}{field('Date of birth','date_of_birth','date')}{field('Nationality','nationality')}{field('Residential address','residential_address','text',false)}
             {field('Emirates ID number (15 digits)','emirates_id_number','text',true,'784XXXXXXXXXXXX')}
             {field('Emirates ID issue date','emirates_id_issue_date','date')}{field('Emirates ID expiry date','emirates_id_expiry_date','date')}{field('Employer name','employer_name')}{field('Monthly salary (AED)','monthly_salary_aed','number',false)}
