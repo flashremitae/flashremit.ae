@@ -10,7 +10,7 @@ import {
 const NAV = [
   ['overview','Overview',Home],['kyc','Identity verification',FileCheck2],['wallet','AED Wallet',Wallet],
   ['rewards','Rewards Wallet',Gift],['add-money','Add Money',Plus],['beneficiaries','Beneficiaries',Users],
-  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['buy-aed','Buy AED',ArrowUpRight],['transfers','Remittances',Send],['support','Support',CircleHelp]
+  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['buy-aed','Buy AED',ArrowUpRight],['transfers','Remittances',Send],['support','Support',CircleHelp],['profile','My Profile',UserRound]
 ];
 const money = n => 'AED ' + Number(n || 0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dateText = d => d ? new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}) : '—';
@@ -42,6 +42,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const [beneficiary,setBeneficiary] = useState({country_code:'IN',country_name:'India',recipient_name:'',payout_currency:'INR',payout_method:'bank_account',bank_name:'',bank_account_reference:'',iban:'',mobile_number:'',city:'',account_type:'',routing_code:'',branch_name:''});
   const [walletTransfer,setWalletTransfer] = useState({mobile:'',amount:'',passcode:''});
   const [passcode,setPasscode] = useState('');
+  const [profileUsername,setProfileUsername] = useState('');
   const [support,setSupport] = useState({subject:'',category:'account',description:''});
   const [rewardMove,setRewardMove] = useState({amount_aed:'',passcode:''});
   const [buyAed,setBuyAed] = useState({sender_name:'',inr_amount:'',transfer_date:'',payment_method:'upi',bank_name:'',payment_reference:''});
@@ -51,7 +52,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const loadData = useCallback(async (silent=false) => {
     if(!silent) setLoading(true); setError('');
     const specs = [
-      ['profile',supabase.from('profiles').select('user_id,full_name,phone').eq('user_id',user.id).maybeSingle()],
+      ['profile',supabase.from('profiles').select('user_id,full_name,phone,username,customer_id').eq('user_id',user.id).maybeSingle()],
       ['kyc',supabase.from('kyc_applications').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(1).maybeSingle()],
       ['wallet',supabase.from('wallets').select('id,status,currency').eq('user_id',user.id).maybeSingle()],
       ['ledger',supabase.from('wallet_transactions').select('amount,entry_type,status,description,created_at').eq('user_id',user.id).order('created_at',{ascending:false})],
@@ -78,6 +79,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
       } else next[key] = res.data ?? (['ledger','rewardsLedger','deposits','beneficiaries','remittances','walletTransfers','notifications','tickets','buyAedMethods','buyAedOrders','depositPaymentMethods'].includes(key) ? [] : null);
     }
     setData(prev=>({...prev,...next}));
+    if (next.profile) setProfileUsername(next.profile.username || '');
     if (next.kyc?.status === 'approved') setTab(t=>t==='kyc'?'overview':t);
     if (next.kyc) setKyc(v=>({...v,
       legal_name:next.kyc.legal_name||v.legal_name,
@@ -103,7 +105,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const rewardsBalance = useMemo(()=>data.rewardsLedger.reduce((s,x)=>s+(Number(x.amount_aed)*(x.entry_type==='reward_credit'?1:-1)),0),[data.rewardsLedger]);
   const approved = data.kyc?.status === 'approved';
   const registeredMobile = String(data.profile?.phone || data.kyc?.mobile_number || user.phone || '').replace(/\D/g,'');
-  const customerId = registeredMobile.length >= 5 ? 'RM_' + registeredMobile.slice(-5) : 'RM_PENDING';
+  const customerId = data.profile?.customer_id || 'Pending assignment';
   const whatsappSupportUrl = (reason, transfer = null) => {
     const lines = [
       'Hello Flash Remit Support, I need help with a transfer.',
@@ -125,6 +127,13 @@ export default function CustomerDashboard({ user, onSignOut }) {
     catch(e){setError(e?.message||'Unable to complete this action.');}
     finally{setBusy(false);}
   };
+  const saveProfile = e => {e.preventDefault();return act(async()=>{
+    const username=profileUsername.trim().toLowerCase();
+    if(!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must be 3–24 characters using letters, numbers or underscores.');
+    const {error}=await supabase.from('profiles').update({username}).eq('user_id',user.id);
+    if(error) throw error;
+    return {message:'Your username has been saved.'};
+  })};
   const submitKyc = e => {e.preventDefault();return act(async()=>{
     const digits=kyc.emirates_id_number.replace(/\D/g,'');
     if(digits.length!==15) throw new Error('Please enter the 15-digit Emirates ID number.');
