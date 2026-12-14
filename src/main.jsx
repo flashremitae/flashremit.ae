@@ -115,7 +115,7 @@ function App() {
   const faqs = [
     ['How do I send money from the UAE?', 'Create an account, complete the required verification, add funds using an available payment method, then choose your beneficiary and confirm the transfer.'],
     ['How does the monthly reward work?', 'Eligible transfers from AED 1,000 to AED 4,000 to India or Pakistan can receive an extra 1 INR or PKR per AED transferred, up to four eligible transfers per customer per calendar month.'],
-    ['Can I transfer between Flash Remit wallets?', 'Eligible verified customers can transfer AED between Flash Remit wallets using the recipient's registered mobile number and a secure wallet passcode.']
+    ['Can I transfer between Flash Remit wallets?', "Eligible verified customers can transfer AED between Flash Remit wallets using the recipient's registered mobile number and a secure wallet passcode."]
   ];
 
   if (currentUser) return <CustomerDashboard user={currentUser} onSignOut={signOut}/>;
