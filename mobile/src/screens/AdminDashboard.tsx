@@ -1,100 +1,67 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Button, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Button, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { supabase } from '../lib/supabase';
 
-type Queue = { id: string; legal_name?: string; email?: string; mobile_number?: string; status?: string; submitted_at?: string; };
+type Row = Record<string, any>;
+const MENU = [['overview','Overview'],['kyc_applications','KYC'],['deposit_requests','Deposits'],['remittance_requests','Remittances'],['remittance_cancellation_requests','Cancellations'],['refund_requests','Refunds'],['customer_withdrawal_requests','Withdrawals'],['buy_aed_orders','Buy AED'],['profiles','Customers'],['support_tickets','Support'],['remittance_reward_promotion','Rewards']] as const;
+const fmt=(n:any)=>'AED '+Number(n||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dt=(v:any)=>v?new Date(v).toLocaleString():'—';
 
-const MODULES = [
-  ['Deposits', 'deposit_requests', 'pending'],
-  ['Remittances', 'remittance_requests', 'pending'],
-  ['Cancellations', 'remittance_cancellation_requests', 'pending'],
-  ['Refunds', 'refund_requests', 'pending'],
-  ['Withdrawals', 'customer_withdrawal_requests', 'pending'],
-  ['Buy AED orders', 'buy_aed_orders', 'under_review'],
-  ['Support tickets', 'support_tickets', 'open'],
-] as const;
-
-export default function AdminDashboard({ email, role, onSignOut }: { email: string; role: string; onSignOut: () => void }) {
-  const [counts, setCounts] = useState<Record<string, number>>({});
-  const [kyc, setKyc] = useState<Queue[]>([]);
-  const [busyId, setBusyId] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = useCallback(async () => {
-    if (!supabase) return;
-    setLoading(true);
-    setError('');
-    const results = await Promise.all([
-      ...MODULES.map(async ([label, table, status]) => {
-        const { count, error: queryError } = await supabase!.from(table).select('id', { count: 'exact', head: true }).eq('status', status);
-        return { label, count: count ?? 0, error: queryError?.message };
-      }),
-      (async () => {
-        const { data, error: queryError } = await supabase!.from('kyc_applications')
-          .select('id,legal_name,email,mobile_number,status,submitted_at')
-          .eq('status', 'pending').order('submitted_at', { ascending: true }).limit(30);
-        return { label: 'KYC', data: data ?? [], error: queryError?.message };
-      })()
-    ]);
-    const next: Record<string, number> = {};
-    for (const result of results) {
-      if ('data' in result) setKyc(result.data as Queue[]);
-      else next[result.label] = result.count;
-      if (result.error) setError(v => v || result.error!);
-    }
-    setCounts(next);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
-
-  const reviewKyc = async (item: Queue, decision: 'approved' | 'rejected') => {
-    if (!supabase) return;
-    Alert.alert(decision === 'approved' ? 'Approve KYC?' : 'Reject KYC?', 'This changes the customer verification status.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Confirm', style: decision === 'rejected' ? 'destructive' : 'default', onPress: () => {
-        void (async () => {
-          setBusyId(item.id);
-          const { data: authData } = await supabase!.auth.getUser();
-          const { error: updateError } = await supabase!.from('kyc_applications')
-            .update({ status: decision, reviewed_by: authData.user?.id, reviewed_at: new Date().toISOString() })
-            .eq('id', item.id);
-          setBusyId('');
-          if (updateError) Alert.alert('KYC review failed', updateError.message);
-          else { Alert.alert('Updated', 'KYC status has been changed.'); await load(); }
-        })();
-      }}
-    ]);
-  };
-
-  return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-    <Text style={styles.brand}>FLASH REMIT · OPERATIONS</Text>
-    <Text style={styles.title}>Admin dashboard</Text>
-    <Text style={styles.muted}>{email} · {role.replaceAll('_', ' ')}</Text>
-    <View style={styles.notice}><Text style={styles.noticeTitle}>Administrator access</Text><Text style={styles.muted}>This account is restricted to approved operations. Customer wallet and transfer screens are not available in this session.</Text></View>
-    <View style={styles.row}><Text style={styles.section}>Pending work</Text><Button title="Refresh" onPress={() => void load()} /></View>
-    {loading ? <ActivityIndicator size="large" color="#0B5FFF" /> : <View style={styles.grid}>
-      {MODULES.map(([label]) => <View key={label} style={styles.metric}><Text style={styles.metricValue}>{counts[label] ?? '—'}</Text><Text style={styles.metricLabel}>{label}</Text></View>)}
-      <View style={styles.metric}><Text style={styles.metricValue}>{kyc.length}</Text><Text style={styles.metricLabel}>Pending KYC (loaded)</Text></View>
-    </View>}
-    {error ? <Text style={styles.error}>{error}</Text> : null}
-    <Text style={styles.section}>KYC review queue</Text>
-    {!loading && kyc.length === 0 ? <Text style={styles.muted}>No pending KYC applications.</Text> : null}
-    {kyc.map(item => <View key={item.id} style={styles.card}>
-      <Text style={styles.cardTitle}>{item.legal_name || 'Customer'}</Text>
-      <Text style={styles.muted}>{item.email || '—'} · {item.mobile_number || '—'}</Text>
-      <Text style={styles.small}>Submitted: {item.submitted_at ? new Date(item.submitted_at).toLocaleString() : '—'}</Text>
-      <View style={styles.row}>
-        <View style={styles.action}><Button title={busyId === item.id ? 'Please wait…' : 'Approve'} disabled={!!busyId} onPress={() => void reviewKyc(item, 'approved')} /></View>
-        <View style={styles.action}><Button title="Reject" color="#A52A2A" disabled={!!busyId} onPress={() => void reviewKyc(item, 'rejected')} /></View>
-      </View>
-    </View>)}
-    <View style={styles.notice}><Text style={styles.noticeTitle}>More operations</Text><Text style={styles.muted}>Deposit, remittance, refund, withdrawal, Buy AED and support queues are shown above. Their payment-changing actions will be enabled only through their existing protected Supabase RPCs after each workflow is verified.</Text></View>
-    <Button title="Sign out" color="#A52A2A" onPress={onSignOut} />
-  </ScrollView>;
+export default function AdminDashboard({email,role,onSignOut}:{email:string;role:string;onSignOut:()=>void}) {
+ const [tab,setTab]=useState<string>('overview'),[rows,setRows]=useState<Record<string,Row[]>>({}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [notes,setNotes]=useState<Record<string,string>>({}),[confirm,setConfirm]=useState<Record<string,boolean>>({}),[rates,setRates]=useState<Record<string,any>>({}),[promotion,setPromotion]=useState({enabled:false,expires_on:''}),[buySettings,setBuySettings]=useState({enabled:false,rate:'',instructions:''}),[customerIds,setCustomerIds]=useState<Record<string,string>>({});
+ const load=useCallback(async()=>{
+  if(!supabase)return;setLoading(true);setError('');
+  const tables=['kyc_applications','deposit_requests','remittance_requests','remittance_cancellation_requests','refund_requests','customer_withdrawal_requests','buy_aed_orders','profiles','support_tickets','remittance_reward_promotion','buy_aed_settings'];
+  const results=await Promise.all(tables.map(async t=>[t,await supabase!.from(t).select('*').order(t==='remittance_reward_promotion'||t==='buy_aed_settings'?'updated_at':'created_at',{ascending:false}).limit(t==='profiles'?500:100)] as const));
+  const next:Record<string,Row[]>={};
+  for(const [name,result] of results){if(result.error){next[name]=[];setError(v=>v||name+': '+result.error!.message)}else next[name]=result.data||[]}
+  setRows(next);
+  const p=next.remittance_reward_promotion?.[0];if(p)setPromotion({enabled:!!p.enabled,expires_on:p.expires_at?new Date(p.expires_at).toISOString().slice(0,10):''});
+  const b=next.buy_aed_settings?.[0];if(b)setBuySettings({enabled:!!b.is_enabled,rate:String(b.inr_per_aed||''),instructions:b.payment_instructions||''});
+  setLoading(false);
+ },[]);
+ useEffect(()=>{void load()},[load]);
+ const act=async(fn:()=>Promise<void>)=>{setBusy(true);setError('');setMessage('');try{await fn();setMessage('Action completed successfully.');await load()}catch(e:any){setError(e?.message||'Action failed.')}finally{setBusy(false)}};
+ const rpc=async(name:string,args:Record<string,any>)=>{const {error}=await supabase!.rpc(name,args);if(error)throw error};
+ const note=(id:string)=><TextInput style={s.input} placeholder="Optional review notes" value={notes[id]||''} onChangeText={v=>setNotes(p=>({...p,[id]:v}))}/>;
+ const action=(label:string,fn:()=>any,color?:string)=><View style={s.action}><Button title={busy? 'Please wait…':label} disabled={busy} color={color} onPress={fn}/></View>;
+ const count=(table:string,status?:string)=>(rows[table]||[]).filter(r=>!status||r.status===status).length;
+ const list=(table:string,render:(r:Row)=>any)=>(rows[table]||[]).length?(rows[table]||[]).map(render):<Text style={s.muted}>No records found.</Text>;
+ const confirmAction=(title:string,body:string,fn:()=>void)=>Alert.alert(title,body,[{text:'Cancel',style:'cancel'},{text:'Confirm',onPress:fn}]);
+ const reviewKyc=(r:Row,decision:string)=>act(async()=>{const {data}=await supabase!.auth.getUser();const {error}=await supabase!.from('kyc_applications').update({status:decision,reviewed_by:data.user?.id,reviewed_at:new Date().toISOString(),admin_notes:notes[r.id]||null}).eq('id',r.id);if(error)throw error});
+ const reviewDeposit=(r:Row,decision:string)=>act(()=>rpc('admin_review_deposit',{p_deposit_id:r.id,p_decision:decision,p_notes:notes[r.id]||null,p_confirmed_funds:decision==='approved'&&confirm[r.id]===true}));
+ const processRemittance=(r:Row,actionName:string)=>act(()=>rpc('admin_process_remittance',{p_request_id:r.id,p_action:actionName,p_fee_aed:Number(r.fee_aed||0),p_exchange_rate:Number(rates[r.id]?.rate??r.exchange_rate)||null,p_recipient_amount:Number(rates[r.id]?.amount??r.recipient_amount)||null,p_remittance_reference:rates[r.id]?.reference??r.remittance_reference??null,p_notes:notes[r.id]||null}));
+ const reviewCancellation=(r:Row,decision:string)=>act(()=>rpc('admin_review_remittance_cancellation',{p_cancellation_id:r.id,p_decision:decision,p_notes:notes[r.id]||null,p_confirm_payout_not_sent:confirm[r.id]===true}));
+ const reviewRefund=(r:Row,decision:string)=>act(()=>rpc('admin_process_refund',{p_refund_request_id:r.id,p_decision:decision,p_notes:notes[r.id]||null}));
+ const reviewWithdrawal=(r:Row,actionName:string)=>act(()=>rpc('admin_process_customer_withdrawal',{p_request_id:r.id,p_action:actionName,p_notes:notes[r.id]||null,p_payment_reference:rates[r.id]?.reference||null}));
+ const reviewBuy=(r:Row,actionName:string)=>act(()=>rpc('admin_process_buy_aed_order',{p_order_id:r.id,p_action:actionName,p_notes:notes[r.id]||null}));
+ const updateTicket=(r:Row,status:string)=>act(async()=>{const {data}=await supabase!.auth.getUser();const {error}=await supabase!.from('support_tickets').update({status,staff_reply:notes[r.id]||null,staff_replied_by:data.user?.id,staff_replied_at:new Date().toISOString()}).eq('id',r.id);if(error)throw error});
+ const saveCustomerId=(r:Row)=>act(()=>rpc('admin_update_customer_id',{p_user_id:r.user_id,p_customer_id:customerIds[r.user_id]??r.customer_id}));
+ const savePromotion=()=>act(()=>rpc('admin_update_reward_promotion',{p_enabled:promotion.enabled,p_expires_on:promotion.expires_on||null}));
+ const saveBuySettings=()=>act(()=>rpc('admin_update_buy_aed_settings',{p_inr_per_aed:Number(buySettings.rate),p_payment_instructions:buySettings.instructions,p_enabled:buySettings.enabled}));
+ const section=(title:string,desc?:string)=><View><Text style={s.section}>{title}</Text>{desc?<Text style={s.muted}>{desc}</Text>:null}</View>;
+ const record=(title:string,sub:string,status:string,children:any)=><View style={s.card}><View style={s.row}><View style={{flex:1}}><Text style={s.cardTitle}>{title}</Text><Text style={s.muted}>{sub}</Text></View><Text style={s.status}>{status||'pending'}</Text></View>{children}</View>;
+ if(!supabase)return <View style={s.center}><Text>Supabase configuration missing.</Text></View>;
+ return <View style={s.page}>
+  <View style={s.header}><Text style={s.brand}>FLASH REMIT · OPERATIONS</Text><Text style={s.title}>Admin dashboard</Text><Text style={s.muted}>{email} · {role.replaceAll('_',' ')}</Text></View>
+  <ScrollView horizontal style={s.nav} showsHorizontalScrollIndicator={false}>{MENU.map(([id,label])=><Text key={id} onPress={()=>setTab(id)} style={[s.navItem,tab===id&&s.navActive]}>{label}</Text>)}</ScrollView>
+  <ScrollView contentContainerStyle={s.content}>
+   {message?<Text style={s.success}>{message}</Text>:null}{error?<Text style={s.error}>{error}</Text>:null}
+   {loading?<ActivityIndicator size="large" color="#0B5FFF"/>:null}
+   {!loading&&tab==='overview'&&<>{section('Operations overview','Pending customer requests across Flash Remit.')}{MENU.slice(1,10).map(([id,label])=><View key={id} style={s.metric}><Text style={s.metricValue}>{(rows[id]||[]).filter(r=>['pending','under_review','open'].includes(r.status)).length}</Text><Text style={s.metricLabel}>{label}</Text></View>)}</>}
+   {!loading&&tab==='kyc_applications'&&<>{section('KYC review','Review customer identity and approve or reject applications.')}{list('kyc_applications',r=>record(r.legal_name||'Customer',r.email+' · '+r.mobile_number,r.status,<><Text style={s.muted}>Emirates ID: {r.emirates_id_number||'—'} · DOB: {r.date_of_birth||'—'} · Nationality: {r.nationality||'—'}</Text><Text style={s.muted}>Employer: {r.employer_name||'—'} · Salary: {fmt(r.monthly_salary_aed)}</Text>{note(r.id)}<View style={s.row}>{action('Approve',()=>reviewKyc(r,'approved'),'#087443')}{action('Reject',()=>reviewKyc(r,'rejected'),'#B42318')}</View></>))}</>}
+   {!loading&&tab==='deposit_requests'&&<>{section('Deposit verification','Only approve after independently confirming cleared funds.')}{list('deposit_requests',r=>record(fmt(r.amount)+' · '+r.deposit_method,'Customer '+r.user_id+' · '+r.payment_reference,r.status,<>{note(r.id)}<Text onPress={()=>setConfirm(v=>({...v,[r.id]:!v[r.id]}))} style={s.confirm}>{confirm[r.id]?'☑':'□'} I confirm funds have cleared</Text><View style={s.row}>{action('Under review',()=>reviewDeposit(r,'under_review'))}{action('Approve + credit',()=>reviewDeposit(r,'approved'),'#087443')}{action('Reject',()=>reviewDeposit(r,'rejected'),'#B42318')}</View></>))}</>}
+   {!loading&&tab==='remittance_requests'&&<>{section('Remittance operations','Record verified payout rate and provider reference. Complete only after beneficiary payout confirmation.')}{list('remittance_requests',r=>record(fmt(r.amount_aed)+' + fee '+fmt(r.fee_aed),r.payout_currency+' · Customer '+r.user_id,r.status,<><Text style={s.muted}>Recipient: {r.recipient_amount} {r.payout_currency} · Reference: {r.remittance_reference||'—'}</Text>{['pending','processing'].includes(r.status)?<><TextInput style={s.input} placeholder="Exchange rate" keyboardType="decimal-pad" value={String(rates[r.id]?.rate??r.exchange_rate??'')} onChangeText={v=>setRates(p=>({...p,[r.id]:{...p[r.id],rate:v}}))}/><TextInput style={s.input} placeholder="Recipient amount" keyboardType="decimal-pad" value={String(rates[r.id]?.amount??r.recipient_amount??'')} onChangeText={v=>setRates(p=>({...p,[r.id]:{...p[r.id],amount:v}}))}/><TextInput style={s.input} placeholder="Payout provider reference" value={String(rates[r.id]?.reference??r.remittance_reference??'')} onChangeText={v=>setRates(p=>({...p,[r.id]:{...p[r.id],reference:v}}))}/></>:null}{note(r.id)}<View style={s.row}>{r.status==='pending'?<>{action('Start processing',()=>processRemittance(r,'process'),'#087443')}{action('Reject + refund',()=>processRemittance(r,'reject'),'#B42318')}</>:null}{r.status==='processing'?<>{action('Mark completed',()=>confirmAction('Confirm payout completed?','Only continue if payout provider confirms delivery.',()=>void processRemittance(r,'complete')),'#087443')}{action('Mark failed',()=>processRemittance(r,'fail'),'#B42318')}</>:null}{r.status==='failed'?action('Refund',()=>processRemittance(r,'refund'),'#B42318'):null}</View></>))}</>}
+   {!loading&&tab==='remittance_cancellation_requests'&&<>{section('Cancellation requests','Confirm the payout has not been sent before approving a cancellation.')}{list('remittance_cancellation_requests',r=>record('Cancellation request',r.reason+' · '+r.user_id,r.status,<>{note(r.id)}<Text onPress={()=>setConfirm(v=>({...v,[r.id]:!v[r.id]}))} style={s.confirm}>{confirm[r.id]?'☑':'□'} Confirm payout has not been sent</Text><View style={s.row}>{action('Approve',()=>reviewCancellation(r,'approved'),'#087443')}{action('Reject',()=>reviewCancellation(r,'rejected'),'#B42318')}</View></>))}</>}
+   {!loading&&tab==='refund_requests'&&<>{section('Refund requests','Review the request and refund only according to the verified settlement state.')}{list('refund_requests',r=>record('Refund · '+r.remittance_request_id,r.reason+' · '+r.user_id,r.status,<>{note(r.id)}<View style={s.row}>{action('Approve refund',()=>reviewRefund(r,'approved'),'#087443')}{action('Reject',()=>reviewRefund(r,'rejected'),'#B42318')}</View></>))}</>}
+   {!loading&&tab==='customer_withdrawal_requests'&&<>{section('Wallet withdrawals','Review, approve/reject and mark paid only after external payout.')}{list('customer_withdrawal_requests',r=>record(fmt(r.amount_aed)+' · '+r.wallet_type,r.payout_method+' · '+r.user_id+' · '+(r.mobile_number||r.iban||''),r.status,<>{note(r.id)}{r.status==='approved'?<TextInput style={s.input} placeholder="Payment reference" value={rates[r.id]?.reference||''} onChangeText={v=>setRates(p=>({...p,[r.id]:{reference:v}}))}/>:null}<View style={s.row}>{r.status==='pending'?<>{action('Approve',()=>reviewWithdrawal(r,'approve'),'#087443')}{action('Reject',()=>reviewWithdrawal(r,'reject'),'#B42318')}</>:null}{r.status==='approved'?action('Mark paid',()=>reviewWithdrawal(r,'paid'),'#087443'):null}</View></>))}</>}
+   {!loading&&tab==='buy_aed_orders'&&<>{section('Buy AED orders','Verify INR receipt before approving and crediting AED.')}{card('Buy AED settings',<>{<TextInput style={s.input} placeholder="INR per AED" keyboardType="decimal-pad" value={buySettings.rate} onChangeText={v=>setBuySettings(p=>({...p,rate:v}))}/>}<TextInput style={s.input} placeholder="Payment instructions" value={buySettings.instructions} onChangeText={v=>setBuySettings(p=>({...p,instructions:v}))}/><Text onPress={()=>setBuySettings(p=>({...p,enabled:!p.enabled}))} style={s.confirm}>{buySettings.enabled?'☑':'□'} Enable Buy AED</Text>{action('Save Buy AED settings',saveBuySettings)}</>)}{list('buy_aed_orders',r=>record('INR '+r.inr_amount+' → '+fmt(r.aed_amount),r.payment_method+' · '+r.bank_name+' · '+r.payment_reference,r.status,<>{note(r.id)}<View style={s.row}>{['pending','under_review'].includes(r.status)?<>{action('Mark review',()=>reviewBuy(r,'review'))}{action('Approve + credit',()=>confirmAction('Approve Buy AED order?','Confirm INR funds have cleared and company pool has sufficient verified AED.',()=>void reviewBuy(r,'approve')),'#087443')}{action('Reject',()=>reviewBuy(r,'reject'),'#B42318')}</>:null}</View></>))}</>}
+   {!loading&&tab==='profiles'&&<>{section('Customer directory','Edit customer IDs through the protected admin RPC.')}{list('profiles',r=><View key={r.user_id} style={s.card}><Text style={s.cardTitle}>{r.full_name||'Customer'}</Text><Text style={s.muted}>{r.phone||'—'} · {r.user_id}</Text><TextInput style={s.input} value={customerIds[r.user_id]??r.customer_id??''} onChangeText={v=>setCustomerIds(p=>({...p,[r.user_id]:v.toUpperCase()}))} placeholder="Customer ID"/>{action('Save customer ID',()=>saveCustomerId(r))}</View>)}</>}
+   {!loading&&tab==='support_tickets'&&<>{section('Support tickets','Respond to customers and update ticket status.')}{list('support_tickets',r=>record(r.subject,r.category+' · '+r.user_id+' · '+r.description,r.status,<>{note(r.id)}<View style={s.row}>{action('In review',()=>updateTicket(r,'in_review'))}{action('Resolve',()=>updateTicket(r,'resolved'),'#087443')}{action('Close',()=>updateTicket(r,'closed'),'#B42318')}</View></>))}</>}
+   {!loading&&tab==='remittance_reward_promotion'&&card('Rewards promotion',<><Text style={s.muted}>UAE to India/Pakistan · +1 INR/PKR per AED · AED 1,000–4,000 · four eligible transfers per customer per UAE calendar month.</Text><Text onPress={()=>setPromotion(p=>({...p,enabled:!p.enabled}))} style={s.confirm}>{promotion.enabled?'☑':'□'} Promotion enabled</Text><TextInput style={s.input} placeholder="Expiry date YYYY-MM-DD (optional)" value={promotion.expires_on} onChangeText={v=>setPromotion(p=>({...p,expires_on:v}))}/>{action('Save promotion',savePromotion)}</>)}
+   <View style={s.footer}>{action('Refresh operations',load)}{action('Sign out',onSignOut)}</View>
+  </ScrollView>
+ </View>;
 }
-
-const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:'#F4F7FC'},content:{padding:20,gap:14},brand:{fontSize:12,fontWeight:'900',letterSpacing:1.8,color:'#0B5FFF'},title:{fontSize:28,fontWeight:'800',color:'#061638'},muted:{color:'#64748B',lineHeight:20},notice:{backgroundColor:'#EAF1FF',padding:15,borderRadius:14,gap:6},noticeTitle:{fontWeight:'800',color:'#061638'},row:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:10},section:{fontSize:19,fontWeight:'800',color:'#061638',marginTop:8},grid:{flexDirection:'row',flexWrap:'wrap',gap:10},metric:{backgroundColor:'#FFF',borderRadius:14,padding:14,minWidth:'47%',flexGrow:1,borderWidth:1,borderColor:'#E4EAF3'},metricValue:{fontSize:24,fontWeight:'900',color:'#0B5FFF'},metricLabel:{color:'#334155',fontWeight:'600',marginTop:4},card:{backgroundColor:'#FFF',borderRadius:15,padding:15,gap:8,borderWidth:1,borderColor:'#E4EAF3'},cardTitle:{fontSize:17,fontWeight:'800',color:'#061638'},small:{fontSize:11,color:'#64748B'},action:{flex:1},error:{color:'#B42318'}
-});
+const s=StyleSheet.create({page:{flex:1,backgroundColor:'#F3F6FB'},header:{padding:17,paddingBottom:8},brand:{fontSize:12,fontWeight:'900',letterSpacing:2,color:'#0B5FFF'},title:{fontSize:26,fontWeight:'900',color:'#061638',marginTop:5},muted:{color:'#64748B',lineHeight:19,marginTop:4,fontSize:12},nav:{maxHeight:52,flexGrow:0,borderBottomWidth:1,borderBottomColor:'#E1E8F2'},navItem:{padding:14,color:'#52627A',fontWeight:'700'},navActive:{color:'#0B5FFF',borderBottomWidth:3,borderBottomColor:'#0B5FFF'},content:{padding:14,gap:12,paddingBottom:32},section:{fontSize:19,fontWeight:'900',color:'#061638'},card:{backgroundColor:'#FFF',padding:14,borderRadius:14,borderWidth:1,borderColor:'#E4EAF3',gap:9},cardTitle:{fontSize:16,fontWeight:'800',color:'#061638'},row:{flexDirection:'row',alignItems:'center',gap:8,flexWrap:'wrap'},action:{flexGrow:1,minWidth:95},status:{color:'#0B5FFF',fontSize:11,fontWeight:'800'},input:{backgroundColor:'#F8FAFD',borderWidth:1,borderColor:'#DCE4EF',borderRadius:10,padding:11,color:'#0F172A'},confirm:{color:'#334155',paddingVertical:8,fontWeight:'700'},metric:{backgroundColor:'#FFF',padding:15,borderRadius:13,marginTop:8},metricValue:{fontSize:24,fontWeight:'900',color:'#0B5FFF'},metricLabel:{fontWeight:'700',color:'#334155'},success:{color:'#087443',backgroundColor:'#E7F7EF',padding:10,borderRadius:10},error:{color:'#B42318',backgroundColor:'#FEECEB',padding:10,borderRadius:10},footer:{gap:10,marginTop:12},center:{flex:1,justifyContent:'center',alignItems:'center'}});
