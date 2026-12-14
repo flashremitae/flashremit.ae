@@ -62,6 +62,9 @@ function App() {
   const [activeDestination, setActiveDestination] = useState(null);
   const [countryStats, setCountryStats] = useState({});
   const [countryStatsLoading, setCountryStatsLoading] = useState(false);
+  const [fxRates, setFxRates] = useState({});
+  const [fxUpdatedAt, setFxUpdatedAt] = useState(null);
+  const [fxRateState, setFxRateState] = useState('loading');
   const [activeFaq, setActiveFaq] = useState(0);
   const [rewardRevealed, setRewardRevealed] = useState(false);
   const [authMode, setAuthMode] = useState(() => window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
@@ -129,6 +132,27 @@ function App() {
     loadCountryStats();
     return()=>{cancelled=true};
   },[destinations]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const endpoint = window.location.hostname.includes('netlify') ? '/.netlify/functions/fx-rates' : '/api/fx-rates';
+    async function loadFxRates() {
+      try {
+        const response = await fetch(endpoint, { headers: { Accept: 'application/json' } });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload?.error || 'Live rates are not configured');
+        if (cancelled) return;
+        setFxRates(payload.data || {});
+        setFxUpdatedAt(payload.meta?.last_updated_at || null);
+        setFxRateState('live');
+      } catch {
+        if (!cancelled) setFxRateState('unavailable');
+      }
+    }
+    loadFxRates();
+    const timer = window.setInterval(loadFxRates, 60000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, []);
 
   useEffect(() => {
     if (!supabase) return;
@@ -237,6 +261,20 @@ function App() {
     </header>
 
     <main>
+      <section className="fx-ticker" aria-label="Live AED exchange rates">
+        <div className="fx-ticker-heading">
+          <span><i className={fxRateState === 'live' ? 'fx-live-dot' : 'fx-muted-dot'}/>{fxRateState === 'live' ? 'AED MARKET RATES' : 'AED EXCHANGE RATES'}</span>
+          <small>{fxUpdatedAt ? 'Updated ' + new Date(fxUpdatedAt).toLocaleString() : fxRateState === 'loading' ? 'Checking rate feed…' : 'Live feed not configured'}</small>
+        </div>
+        <div className="fx-ticker-window"><div className="fx-ticker-track">
+          {[0,1].map(copy => <div className="fx-ticker-group" key={copy} aria-hidden={copy === 1}>
+            {Array.from(new Map(destinations.map(d => [d.currency, d])).values()).map(d => (
+              <span className="fx-ticker-item" key={d.currency}><b>{d.flag} {d.currency}</b><strong>{fxRates[d.currency]?.value ? Number(fxRates[d.currency].value).toLocaleString('en-US',{maximumFractionDigits:6}) : '—'}</strong><small>per AED</small></span>
+            ))}
+          </div>)}
+        </div></div>
+        {fxRateState !== 'live' && <p className="fx-ticker-note">Rates appear after the secure FX API key is configured. No estimated rates are shown as live.</p>}
+      </section>
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-dot"/> YOUR MONEY, CLOSER TO HOME</div>
