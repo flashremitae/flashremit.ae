@@ -102,6 +102,22 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const mainBalance = useMemo(()=>data.ledger.filter(x=>x.status==='posted').reduce((s,x)=>s+(Number(x.amount)*signed(x.entry_type)),0),[data.ledger]);
   const rewardsBalance = useMemo(()=>data.rewardsLedger.reduce((s,x)=>s+(Number(x.amount_aed)*(x.entry_type==='reward_credit'?1:-1)),0),[data.rewardsLedger]);
   const approved = data.kyc?.status === 'approved';
+  const registeredMobile = String(data.profile?.phone || data.kyc?.mobile_number || user.phone || '').replace(/\\D/g,'');
+  const customerId = registeredMobile.length >= 5 ? 'RM_' + registeredMobile.slice(-5) : 'RM_PENDING';
+  const whatsappSupportUrl = (reason, transfer = null) => {
+    const lines = [
+      'Hello Flash Remit Support, I need help with a transfer.',
+      'Customer ID: ' + customerId,
+      'Customer name: ' + (data.profile?.full_name || data.kyc?.legal_name || user.email || 'Not available'),
+      'Registered mobile: ' + (data.profile?.phone || data.kyc?.mobile_number || user.phone || 'Not available'),
+      'Issue: ' + reason,
+      'Transfer reference: ' + (transfer?.remittance_reference || 'Not selected'),
+      'Transfer amount: ' + (transfer ? money(transfer.amount_aed) : 'Not specified'),
+      'Destination currency: ' + (transfer?.payout_currency || 'Not specified'),
+      'Please assist me. Thank you.'
+    ];
+    return 'https://wa.me/971541797541?text=' + encodeURIComponent(lines.join('\\n'));
+  };
   const setField = (setter,key,value)=>setter(v=>({...v,[key]:value}));
   const act = async (fn) => {
     setBusy(true);setError('');setMessage('');
@@ -240,7 +256,25 @@ export default function CustomerDashboard({ user, onSignOut }) {
           <div className="fr-panel"><PanelTitle title="Buy AED order history"/><SimpleTable rows={data.buyAedOrders} columns={[[ 'inr_amount',v=>'INR '+Number(v||0).toLocaleString('en-IN')],['aed_amount',v=>money(v)],['inr_per_aed',v=>Number(v||0).toFixed(4)],['payment_method'],['status',status],['created_at',dateText]]}/></div>
         </>}
         {tab==='transfers'&&<><SectionIntro title="Remittances" text="Review your transfer history, promotional rewards and cancellation/refund requests."/><div className="fr-callout"><Clock3/><div><b>Live transfer quotes are being connected</b><p>We will enable new remittance submissions only after a live exchange-rate source is connected. The calculator's sample rates are not used to process payments.</p></div></div><div className="fr-panel"><PanelTitle title="Transfer history"/>{data.remittances.length===0?<Empty text="No remittances yet."/>:data.remittances.map(r=><div className="fr-transfer-row fr-transfer-row-tracked" key={r.id}><div className="fr-transfer-summary"><b>{money(r.amount_aed)} · {r.payout_currency}</b><small>{dateText(r.created_at)} · {r.remittance_reference||'Reference pending'}</small><small>{r.reward_mode==='none'?'No reward':r.reward_mode.replaceAll('_',' ')+': '+Number(r.reward_amount_local||0).toLocaleString()+' '+(r.reward_currency||'')}</small></div><div className="fr-transfer-status">{status(r.status)}{['pending','processing'].includes(r.status)&&<div className="fr-row-actions"><input placeholder="Reason (min 5 chars)" value={requestReason[r.id]||''} onChange={e=>setRequestReason(v=>({...v,[r.id]:e.target.value}))}/><button onClick={()=>requestAction('cancel',r.id)} disabled={busy}>Request cancellation</button><button onClick={()=>requestAction('refund',r.id)} disabled={busy}>Request refund</button></div>}</div><RemittanceProgress status={r.status}/></div>)}</div></>}
-        {tab==='support'&&<><SectionIntro title="Support centre" text="Create a support ticket and track replies from the Flash Remit team."/><div className="fr-panel fr-form-panel"><form className="fr-form-grid" onSubmit={submitSupport}><label className="fr-field">Subject<input minLength="4" maxLength="140" required value={support.subject} onChange={e=>setField(setSupport,'subject',e.target.value)}/></label><label className="fr-field">Category<select value={support.category} onChange={e=>setField(setSupport,'category',e.target.value)}>{['account','kyc','deposit','wallet','transfer','beneficiary','technical','other'].map(x=><option key={x} value={x}>{x}</option>)}</select></label><label className="fr-field fr-span-2">Describe the issue<textarea minLength="10" maxLength="5000" required rows="5" value={support.description} onChange={e=>setField(setSupport,'description',e.target.value)}/></label><button className="fr-primary" disabled={busy}>Submit support ticket</button></form></div><div className="fr-panel"><PanelTitle title="Your support tickets"/>{data.tickets.length===0?<Empty text="No support tickets."/>:data.tickets.map(t=><div className="fr-ticket" key={t.id}><div><b>{t.subject}</b><small>{t.category} · {dateText(t.created_at)}</small>{t.staff_reply&&<p>Team reply: {t.staff_reply}</p>}</div>{status(t.status)}</div>)}</div></>}
+        {tab==='support'&&<><SectionIntro title="Support centre" text="Get help with your account or a transfer. Transfer-related questions can be sent directly to our WhatsApp support team."/>
+          <div className="fr-panel fr-form-panel">
+            <PanelTitle title="WhatsApp transfer support"/>
+            <p>Choose the reason for contacting us. WhatsApp will open with a message already prepared using your Flash Remit customer details.</p>
+            <div className="fr-support-customer-id"><span>Your Flash Remit customer ID</span><b>{customerId}</b><small>{registeredMobile.length>=5?'Generated from the last five digits of your registered mobile number.':'Add a valid mobile number to your profile to generate your customer ID.'}</small></div>
+            <div className="fr-support-actions">
+              {[
+                ['Incorrect amount sent','I sent an incorrect amount and need help correcting my transfer.'],
+                ['Change my transaction','I want to make changes to my transaction.'],
+                ['Cancel my transfer','I would like to request cancellation of my transfer.'],
+                ['Other transfer issue','I have another transfer-related issue.']
+              ].map(([label,reason])=><a key={label} className="fr-primary fr-whatsapp-link" href={whatsappSupportUrl(reason)} target="_blank" rel="noopener noreferrer">{label}</a>)}
+            </div>
+            <label className="fr-field">Include a recent transfer (optional)<select id="fr-support-transfer" defaultValue=""><option value="">No specific transfer</option>{data.remittances.map(r=><option key={r.id} value={r.id}>{r.remittance_reference||'Reference pending'} · {money(r.amount_aed)} · {r.payout_currency}</option>)}</select></label>
+            <div className="fr-support-actions">
+              {['Incorrect amount sent','Change my transaction','Cancel my transfer','Other transfer issue'].map(reason=><button key={reason} type="button" className="fr-secondary" onClick={()=>{const el=document.getElementById('fr-support-transfer');const transfer=data.remittances.find(r=>r.id===el?.value)||null;window.open(whatsappSupportUrl(reason,transfer),'_blank','noopener,noreferrer');}}>{reason} — WhatsApp</button>)}
+            </div>
+          </div>
+          <div className="fr-panel fr-form-panel"><PanelTitle title="Submit a support ticket"/><form className="fr-form-grid" onSubmit={submitSupport}><label className="fr-field">Subject<input minLength="4" maxLength="140" required value={support.subject} onChange={e=>setField(setSupport,'subject',e.target.value)}/></label><label className="fr-field">Category<select value={support.category} onChange={e=>setField(setSupport,'category',e.target.value)}>{['account','kyc','deposit','wallet','transfer','beneficiary','technical','other'].map(x=><option key={x} value={x}>{x}</option>)}</select></label><label className="fr-field fr-span-2">Describe the issue<textarea minLength="10" maxLength="5000" required rows="5" value={support.description} onChange={e=>setField(setSupport,'description',e.target.value)}/></label><button className="fr-primary" disabled={busy}>Submit support ticket</button></form></div><div className="fr-panel"><PanelTitle title="Your support tickets"/>{data.tickets.length===0?<Empty text="No support tickets."/>:data.tickets.map(t=><div className="fr-ticket" key={t.id}><div><b>{t.subject}</b><small>{t.category} · {dateText(t.created_at)}</small>{t.staff_reply&&<p>Team reply: {t.staff_reply}</p>}</div>{status(t.status)}</div>)}</div></>}
         </>}
       </div>
     </main>
