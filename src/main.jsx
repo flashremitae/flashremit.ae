@@ -6,12 +6,25 @@ import { ArrowDownUp, ArrowRight, ArrowUpRight, BadgeCheck, Banknote, ChevronDow
 import './style.css';
 
 const destinations = [
-  { code: 'IN', name: 'India', currency: 'INR', flag: '🇮🇳', rate: 22.50 },
-  { code: 'PK', name: 'Pakistan', currency: 'PKR', flag: '🇵🇰', rate: 75.20 },
-  { code: 'NP', name: 'Nepal', currency: 'NPR', flag: '🇳🇵', rate: 36.00 },
-  { code: 'BD', name: 'Bangladesh', currency: 'BDT', flag: '🇧🇩', rate: 32.90 },
-  { code: 'LK', name: 'Sri Lanka', currency: 'LKR', flag: '🇱🇰', rate: 82.10 },
-  { code: 'PH', name: 'Philippines', currency: 'PHP', flag: '🇵🇭', rate: 15.40 }
+  { code: 'IN', name: 'India', currency: 'INR', flag: '🇮🇳', rate: 23.10 },
+  { code: 'PK', name: 'Pakistan', currency: 'PKR', flag: '🇵🇰', rate: 75.30 },
+  { code: 'NP', name: 'Nepal', currency: 'NPR', flag: '🇳🇵', rate: 36.90 },
+  { code: 'CN', name: 'China', currency: 'CNY', flag: '🇨🇳', rate: 1.88 },
+  { code: 'BD', name: 'Bangladesh', currency: 'BDT', flag: '🇧🇩', rate: 33.00 },
+  { code: 'LK', name: 'Sri Lanka', currency: 'LKR', flag: '🇱🇰', rate: 83.00 },
+  { code: 'VN', name: 'Vietnam', currency: 'VND', flag: '🇻🇳', rate: 6900 },
+  { code: 'TH', name: 'Thailand', currency: 'THB', flag: '🇹🇭', rate: 9.20 },
+  { code: 'MY', name: 'Malaysia', currency: 'MYR', flag: '🇲🇾', rate: 1.19 },
+  { code: 'SG', name: 'Singapore', currency: 'SGD', flag: '🇸🇬', rate: 0.36 },
+  { code: 'ES', name: 'Spain', currency: 'EUR', flag: '🇪🇸', rate: 0.25 },
+  { code: 'IT', name: 'Italy', currency: 'EUR', flag: '🇮🇹', rate: 0.25 },
+  { code: 'FR', name: 'France', currency: 'EUR', flag: '🇫🇷', rate: 0.25 },
+  { code: 'DE', name: 'Germany', currency: 'EUR', flag: '🇩🇪', rate: 0.25 },
+  { code: 'NL', name: 'Netherlands', currency: 'EUR', flag: '🇳🇱', rate: 0.25 },
+  { code: 'GB', name: 'United Kingdom', currency: 'GBP', flag: '🇬🇧', rate: 0.21 },
+  { code: 'US', name: 'United States', currency: 'USD', flag: '🇺🇸', rate: 0.27 },
+  { code: 'CA', name: 'Canada', currency: 'CAD', flag: '🇨🇦', rate: 0.37 },
+  { code: 'AU', name: 'Australia', currency: 'AUD', flag: '🇦🇺', rate: 0.41 }
 ];
 
 function App() {
