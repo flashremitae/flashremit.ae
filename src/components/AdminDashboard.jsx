@@ -8,7 +8,7 @@ const dt=d=>d?new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'
 const st=s=><span className={'fr-status fr-status-'+String(s||'pending').toLowerCase().replaceAll('_','-')}>{String(s||'pending').replaceAll('_',' ')}</span>;
 
 export default function AdminDashboard({user,role,onSignOut}){
- const [tab,setTab]=useState('overview'),[rows,setRows]=useState({}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[notes,setNotes]=useState({}),[rates,setRates]=useState({}),[confirm,setConfirm]=useState({}),[promotion,setPromotion]=useState({enabled:false,expires_on:''}),[mobile,setMobile]=useState(false);
+ const [tab,setTab]=useState('overview'),[rows,setRows]=useState({}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[notes,setNotes]=useState({}),[rates,setRates]=useState({}),[confirm,setConfirm]=useState({}),[promotion,setPromotion]=useState({enabled:false,expires_on:''}),[buyAedConfig,setBuyAedConfig]=useState({enabled:false,rate:'',instructions:''}),[mobile,setMobile]=useState(false);
  const load=useCallback(async()=>{
   setLoading(true);setError('');
   const tables=['kyc_applications','deposit_requests','remittance_requests','remittance_cancellation_requests','refund_requests','customer_withdrawal_requests','buy_aed_orders','profiles','support_tickets','admin_notifications','remittance_reward_promotion'];
