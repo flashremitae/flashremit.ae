@@ -53,7 +53,8 @@ function App() {
   const [amount, setAmount] = useState('1000');
   const [destination, setDestination] = useState('IN');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showDestinations, setShowDestinations] = useState(false);\n  const [activeDestination, setActiveDestination] = useState(null);\n  const [countryStats, setCountryStats] = useState({});\n  const [countryStatsLoading, setCountryStatsLoading] = useState(false);
+  const [showDestinations, setShowDestinations] = useState(false);
+  const [activeDestination, setActiveDestination] = useState(null);\n  const [countryStats, setCountryStats] = useState({});\n  const [countryStatsLoading, setCountryStatsLoading] = useState(false);
   const [activeFaq, setActiveFaq] = useState(0);
   const [rewardRevealed, setRewardRevealed] = useState(false);
   const [authMode, setAuthMode] = useState(() => window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
