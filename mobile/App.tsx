@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
 import { enablePushNotifications } from './src/lib/notifications';
 import AdminDashboard from './src/screens/AdminDashboard';
+import CustomerDashboard from './src/screens/CustomerDashboard';
 
 const ADMIN_ROLES = new Set(['super_admin', 'admin', 'compliance', 'operations', 'finance']);
 
@@ -90,14 +91,7 @@ export default function App() {
 
   if (accountRole === 'admin') return <SafeAreaView style={styles.page}><AdminDashboard email={session.user.email || ''} role={roleName} onSignOut={() => run(signOut)}/></SafeAreaView>;
 
-  return <SafeAreaView style={styles.page}><ScrollView contentContainerStyle={styles.content}>
-    <Text style={styles.brand}>FLASH REMIT</Text><Text style={styles.title}>Customer dashboard</Text><Text style={styles.muted}>{session.user.email}</Text>
-    <View style={styles.card}><Text style={styles.cardTitle}>Your account</Text><Text style={styles.muted}>Your customer account is active. Wallet, beneficiaries, transfers, rewards and support remain customer-only services.</Text></View>
-    <View style={styles.card}><Text style={styles.cardTitle}>Transaction alerts</Text><Text style={styles.muted}>Enable notifications to receive deposit, wallet, transfer, refund and rewards updates.</Text><View style={{height:12}}/><Button title={busy ? 'Enabling…' : 'Enable push notifications'} disabled={busy} onPress={() => run(async () => { const t = await enablePushNotifications(session); setToken(t); setMessage('Notifications enabled on this device.'); })}/>{token ? <Text style={styles.small}>This device is registered for transaction alerts.</Text> : null}</View>
-    <View style={styles.card}><Text style={styles.cardTitle}>Recent notifications</Text><Button title="Refresh" onPress={loadNotifications}/>{items.length === 0 ? <Text style={styles.muted}>No notifications yet.</Text> : items.map(item => <View key={item.id} style={styles.notice}><Text style={styles.noticeTitle}>{item.title}</Text><Text>{item.body}</Text><Text style={styles.small}>{new Date(item.created_at).toLocaleString()}</Text></View>)}</View>
-    {message ? <Text style={styles.message}>{message}</Text> : null}
-    <Button title="Sign out" color="#A52A2A" onPress={() => run(signOut)}/>
-  </ScrollView></SafeAreaView>;
+  return <CustomerDashboard session={session} onSignOut={() => run(signOut)} />;
 }
 
 const styles = StyleSheet.create({
