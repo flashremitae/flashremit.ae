@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, supabaseConfigPresent } from './lib/supabase';
+import CustomerDashboard from './components/CustomerDashboard';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, ArrowRight, ArrowUpRight, BadgeCheck, Banknote, ChevronDown, CircleHelp, Globe2, LockKeyhole, Menu, ShieldCheck, Smartphone, Wallet, X, Zap } from 'lucide-react';
 import './style.css';
@@ -58,6 +59,7 @@ function App() {
         if (error) throw error;
         if (data.session) {
           setCurrentUser(data.user);
+          setAuthMode(null);
           setAuthMessage('Your account has been created and you are signed in.');
         } else {
           setAuthMessage('Registration received. Please check your email and confirm your address before signing in.');
@@ -66,6 +68,7 @@ function App() {
         const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
         if (error) throw error;
         setCurrentUser(data.user);
+        setAuthMode(null);
         setAuthMessage('You are signed in successfully. Your session is saved in this browser.');
       }
     } catch (error) {
@@ -92,6 +95,8 @@ function App() {
     ['How does the monthly reward work?', 'Eligible transfers from AED 1,000 to AED 4,000 to India or Pakistan can receive an extra 1 INR or PKR per AED transferred, up to four eligible transfers per customer per calendar month.'],
     ['Can I transfer between Flash Remit wallets?', 'Wallet-to-wallet transfers are part of the planned Flash Remit experience. Availability and limits will be shown clearly when the feature is activated.']
   ];
+
+  if (currentUser && !authMode) return <CustomerDashboard user={currentUser} onSignOut={signOut}/>;
 
   if (authMode) {
     return <div className="auth-shell">
