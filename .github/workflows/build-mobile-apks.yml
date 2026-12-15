@@ -97,6 +97,8 @@ jobs:
           npx expo prebuild --platform android --clean
       - name: Build Admin debug APK
         working-directory: mobile/android
+        env:
+          APP_VARIANT: admin
         run: ./gradlew assembleDebug --no-daemon
       - name: Upload Admin APK
         uses: actions/upload-artifact@v4
