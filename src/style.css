@@ -225,6 +225,7 @@
 .fr-remit-stage>div{display:grid;gap:4px;padding-top:3px;min-width:0}
 .fr-remit-stage b{font:800 11px Manrope;color:#314b60;line-height:1.35}
 .fr-remit-stage small{font-size:10px;line-height:1.4;color:#8a98a2}
+.fr-remit-stage .fr-remit-stage-time{font-size:10px;line-height:1.35;color:#0a7f72;font-weight:800}
 .fr-remit-progress.is-stopped{border-color:#f0d9d7;background:#fffafa}
 .fr-remit-progress.is-stopped .fr-remit-progress-head span,.fr-remit-progress-note{color:#a85b55}
 .fr-remit-progress-note{font-size:9px;line-height:1.5;margin:12px 0 0;color:#788a96}
