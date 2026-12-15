@@ -355,3 +355,9 @@
 @media(max-width:700px){.connected-wallet-section{grid-template-columns:1fr;gap:28px;padding:64px 20px}.connected-wallet-copy h2{font-size:35px}.wallet-demo-panel{padding:16px 12px}.wallet-phones{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:5px}.wallet-phone{padding:14px 8px 10px;min-height:285px}.phone-balance,.recipient-received{font-size:18px}.phone-recipient{font-size:8px}.wallet-transfer-arrow svg{width:17px}}
 
 .fr-transfer-details-btn{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;margin-top:7px;padding:8px 12px;border:1px solid #cfe5e2;border-radius:8px;background:#f4fbfa;color:#087f74;font:800 11px Manrope;cursor:pointer}.fr-transfer-details-btn:hover,.fr-transfer-details-btn:focus-visible{background:#e7f7f4;border-color:#0aa995;outline:none}.fr-transfer-details-btn span{font-size:14px;line-height:1}
+/* Transfer progress stage colors: initiated white, verified red, payout processing yellow, completed green. */
+.fr-remit-stage.fr-remit-color-0 i{background:#fff;border:2px solid #cbd5df;color:#475569;box-shadow:none}
+.fr-remit-stage.fr-remit-color-1 i{background:#dc3545;border:2px solid #dc3545;color:#fff;box-shadow:none}
+.fr-remit-stage.fr-remit-color-2 i{background:#facc15;border:2px solid #eab308;color:#493900;box-shadow:none}
+.fr-remit-stage.fr-remit-color-3 i{background:#16a34a;border:2px solid #16a34a;color:#fff;box-shadow:none}
+.fr-remit-stage.fr-remit-color-0:before,.fr-remit-stage.fr-remit-color-1:before,.fr-remit-stage.fr-remit-color-2:before{background:#d8e0e5}
