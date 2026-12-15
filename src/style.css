@@ -214,17 +214,17 @@
 .fr-remit-progress-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
 .fr-remit-progress-head b{font:800 11px Manrope;color:#18344e}
 .fr-remit-progress-head span{font-size:10px;color:#0a9d8d;text-transform:capitalize;font-weight:800}
-.fr-remit-progress-track{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:relative}
-.fr-remit-stage{display:flex;align-items:flex-start;gap:8px;position:relative;min-width:0}
-.fr-remit-stage:before{content:'';position:absolute;left:27px;right:-7px;top:13px;height:2px;background:#e1e9e9;z-index:0}
+.fr-remit-progress-track{display:grid;grid-template-columns:1fr;gap:0;position:relative;padding:2px 0 2px 2px}
+.fr-remit-stage{display:flex;align-items:flex-start;gap:12px;position:relative;min-width:0;min-height:62px}
+.fr-remit-stage:before{content:'';position:absolute;left:12px;top:27px;bottom:0;width:2px;height:auto;background:#e1e9e9;z-index:0}
 .fr-remit-stage:last-child:before{display:none}
 .fr-remit-stage i{flex:0 0 27px;width:27px;height:27px;border:1.5px solid #d6e2e2;border-radius:50%;background:#fff;display:grid;place-items:center;color:#82939a;font:800 9px Manrope;font-style:normal;z-index:1}
 .fr-remit-stage.is-done i{background:#0aa995;border-color:#0aa995;color:#fff}
 .fr-remit-stage.is-done:before{background:#0aa995}
 .fr-remit-stage.is-current i{border:2px solid #0aa995;color:#0a9d8d;box-shadow:0 0 0 4px #dff6f1}
 .fr-remit-stage>div{display:grid;gap:4px;padding-top:3px;min-width:0}
-.fr-remit-stage b{font:800 9px Manrope;color:#314b60;line-height:1.35}
-.fr-remit-stage small{font-size:8px;line-height:1.35;color:#8a98a2}
+.fr-remit-stage b{font:800 11px Manrope;color:#314b60;line-height:1.35}
+.fr-remit-stage small{font-size:10px;line-height:1.4;color:#8a98a2}
 .fr-remit-progress.is-stopped{border-color:#f0d9d7;background:#fffafa}
 .fr-remit-progress.is-stopped .fr-remit-progress-head span,.fr-remit-progress-note{color:#a85b55}
 .fr-remit-progress-note{font-size:9px;line-height:1.5;margin:12px 0 0;color:#788a96}
@@ -237,13 +237,13 @@
  .journey-step b{font-size:9px;line-height:1.3}
  .journey-step small{font-size:8px}
  .fr-transfer-row-tracked{grid-template-columns:1fr auto}
- .fr-remit-progress{padding:12px 9px}
- .fr-remit-progress-track{gap:3px}
- .fr-remit-stage{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
- .fr-remit-stage:before{left:24px;right:-4px;top:12px}
- .fr-remit-stage>div{padding-top:0}
- .fr-remit-stage b{font-size:8px}
- .fr-remit-stage small{font-size:7px}
+ .fr-remit-progress{padding:14px 12px}
+ .fr-remit-progress-track{gap:0}
+ .fr-remit-stage{display:flex;flex-direction:row;gap:10px;align-items:flex-start;min-height:60px}
+ .fr-remit-stage:before{left:12px;top:27px;bottom:0;width:2px;height:auto}
+ .fr-remit-stage>div{padding-top:3px}
+ .fr-remit-stage b{font-size:10px}
+ .fr-remit-stage small{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){.journey-step.is-active i{animation:none}.journey-demo .journey-line span,.journey-demo .journey-step.is-done i{animation:none;transform:none}}
 
@@ -353,3 +353,5 @@
 .wallet-demo-foot svg{flex:0 0 auto;color:#0aa995}
 @media(max-width:900px){.connected-wallet-section{gap:32px}}
 @media(max-width:700px){.connected-wallet-section{grid-template-columns:1fr;gap:28px;padding:64px 20px}.connected-wallet-copy h2{font-size:35px}.wallet-demo-panel{padding:16px 12px}.wallet-phones{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:5px}.wallet-phone{padding:14px 8px 10px;min-height:285px}.phone-balance,.recipient-received{font-size:18px}.phone-recipient{font-size:8px}.wallet-transfer-arrow svg{width:17px}}
+
+.fr-transfer-details-btn{display:inline-flex;align-items:center;gap:9px;align-self:flex-start;margin-top:7px;padding:8px 12px;border:1px solid #cfe5e2;border-radius:8px;background:#f4fbfa;color:#087f74;font:800 11px Manrope;cursor:pointer}.fr-transfer-details-btn:hover,.fr-transfer-details-btn:focus-visible{background:#e7f7f4;border-color:#0aa995;outline:none}.fr-transfer-details-btn span{font-size:14px;line-height:1}
