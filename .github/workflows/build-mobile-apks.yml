@@ -53,6 +53,8 @@ jobs:
         env:
           APP_VARIANT: customer
           NODE_ENV: production
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: ./gradlew assembleRelease --no-daemon
       - name: Upload Customer APK
         uses: actions/upload-artifact@v4
@@ -103,6 +105,8 @@ jobs:
         env:
           APP_VARIANT: admin
           NODE_ENV: production
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: ./gradlew assembleRelease --no-daemon
       - name: Upload Admin APK
         uses: actions/upload-artifact@v4
