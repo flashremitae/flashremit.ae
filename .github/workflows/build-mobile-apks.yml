@@ -48,14 +48,17 @@ jobs:
           test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_URL"; exit 1; }
           test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_ANON_KEY"; exit 1; }
           npx expo prebuild --platform android --clean
-      - name: Build Customer debug APK
+      - name: Build Customer standalone Release APK
         working-directory: mobile/android
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          APP_VARIANT: customer
+          NODE_ENV: production
+        run: ./gradlew assembleRelease --no-daemon
       - name: Upload Customer APK
         uses: actions/upload-artifact@v4
         with:
-          name: flash-remit-customer-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: flash-remit-customer-release-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -95,15 +98,18 @@ jobs:
           test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_URL"; exit 1; }
           test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_ANON_KEY"; exit 1; }
           npx expo prebuild --platform android --clean
-      - name: Build Admin debug APK
+      - name: Build Admin standalone Release APK
         working-directory: mobile/android
         env:
           APP_VARIANT: admin
-        run: ./gradlew assembleDebug --no-daemon
+        env:
+          APP_VARIANT: admin
+          NODE_ENV: production
+        run: ./gradlew assembleRelease --no-daemon
       - name: Upload Admin APK
         uses: actions/upload-artifact@v4
         with:
-          name: flash-remit-admin-debug-apk
-          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          name: flash-remit-admin-release-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
