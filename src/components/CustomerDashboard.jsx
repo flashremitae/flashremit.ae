@@ -186,7 +186,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
   })};
   const confirmRemittanceQuote = e => {e.preventDefault();return act(async()=>{
     if(!remitQuote?.id) throw new Error('Request a new quote before confirming.');
-    if(!/^\\d{6}$/.test(remitForm.passcode)) throw new Error('Enter your six-digit wallet passcode.');
+    if(!/^\d{6}$/.test(remitForm.passcode)) throw new Error('Enter your six-digit wallet passcode.');
     const {data:requestId,error}=await supabase.rpc('confirm_remittance_quote',{
       p_quote_id:remitQuote.id,
       p_passcode:remitForm.passcode,
@@ -340,7 +340,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
               <div className="fr-quote-details"><p><b>Approved payout rate:</b> 1 AED = {Number(remitQuote.exchange_rate).toLocaleString('en-US',{maximumFractionDigits:8})} {remitQuote.payout_currency}</p><p><b>Beneficiary receives:</b> {Number(remitQuote.recipient_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} {remitQuote.payout_currency}</p><p><b>Quote expires:</b> {dateText(remitQuote.expires_at)}</p><p><b>Reward:</b> {remitQuote.reward_mode==='none'?'None':remitQuote.reward_mode.replaceAll('_',' ')}</p><p className="fr-form-note">The rate and payout amount are locked in this quote and cannot be edited by you or the admin during manual payout processing.</p></div>
               <form className="fr-form-grid" onSubmit={confirmRemittanceQuote}>
                 <label className="fr-field">6-digit wallet passcode<input type="password" inputMode="numeric" maxLength="6" required value={remitForm.passcode} onChange={e=>setRemitForm(v=>({...v,passcode:e.target.value}))}/></label>
-                <div className="fr-row-actions"><button type="submit" className="fr-primary" disabled={busy||!/^\\d{6}$/.test(remitForm.passcode)}>Confirm and hold funds</button><button type="button" className="fr-secondary" disabled={busy} onClick={()=>{setRemitQuote(null);setQuoteConfirmKey('');setRemitForm(v=>({...v,passcode:''}));}}>Cancel quote</button></div>
+                <div className="fr-row-actions"><button type="submit" className="fr-primary" disabled={busy||!/^\d{6}$/.test(remitForm.passcode)}>Confirm and hold funds</button><button type="button" className="fr-secondary" disabled={busy} onClick={()=>{setRemitQuote(null);setQuoteConfirmKey('');setRemitForm(v=>({...v,passcode:''}));}}>Cancel quote</button></div>
               </form>
             </div>}
           </div>
