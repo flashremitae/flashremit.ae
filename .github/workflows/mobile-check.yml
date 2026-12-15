@@ -34,8 +34,8 @@ jobs:
             fi
             echo "Firebase secret is not available in this pull-request context; validating the app without the optional local file."
           else
-            printf '%s' "$GOOGLE_SERVICES_CUSTOMER_JSON" > google-services.json
-            node -e "const c=require('./google-services.json'); const a=c.client?.[0]?.client_info?.android_client_info?.package_name; if(a!=='com.flashremit.mobile') { console.error('Firebase package mismatch:', a || 'missing'); process.exit(1); } console.log('Firebase package verified:', a)"
+            printf '%s' "$GOOGLE_SERVICES_CUSTOMER_JSON" > google-services.customer.json
+            node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.customer'); if(!ok) { console.error('Firebase package mismatch: expected ae.flashremit.customer'); process.exit(1); } console.log('Customer Firebase package verified')"
           fi
       - run: npm install --no-audit --no-fund
       - run: npx expo install --check
@@ -43,4 +43,4 @@ jobs:
       - run: npx expo export --platform android
       - name: Remove temporary Firebase file
         if: always()
-        run: rm -f google-services.json
+        run: rm -f google-services.json google-services.customer.json
