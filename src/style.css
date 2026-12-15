@@ -361,3 +361,37 @@
 .fr-remit-stage.fr-remit-color-2 i{background:#facc15;border:2px solid #eab308;color:#493900;box-shadow:none}
 .fr-remit-stage.fr-remit-color-3 i{background:#16a34a;border:2px solid #16a34a;color:#fff;box-shadow:none}
 .fr-remit-stage.fr-remit-color-0:before,.fr-remit-stage.fr-remit-color-1:before,.fr-remit-stage.fr-remit-color-2:before{background:#d8e0e5}
+
+/* Dynamic remittance progress: colors follow the actual database status. */
+.fr-remit-stage.fr-remit-color-0 i,
+.fr-remit-stage.fr-remit-color-1 i,
+.fr-remit-stage.fr-remit-color-2 i,
+.fr-remit-stage.fr-remit-color-3 i{
+  background:#f1f5f9;
+  border:2px solid #cbd5e1;
+  color:#64748b;
+  box-shadow:none;
+}
+.fr-remit-stage.is-done i{
+  background:#16a34a;
+  border-color:#16a34a;
+  color:#fff;
+  box-shadow:none;
+}
+.fr-remit-stage.is-current i{
+  background:#0866ff;
+  border:2px solid #0866ff;
+  color:#fff;
+  box-shadow:0 0 0 4px #dbeafe;
+}
+.fr-remit-stage.is-done:before{background:#16a34a}
+.fr-remit-stage.is-current:before{background:#cbd5e1}
+.fr-remit-stage.is-done b{color:#15803d}
+.fr-remit-stage.is-current b{color:#0866ff}
+.fr-remit-progress-head span{color:#0866ff}
+.fr-remit-progress.is-stopped .fr-remit-stage.is-current i{
+  background:#dc3545;
+  border-color:#dc3545;
+  box-shadow:0 0 0 4px #fee2e2;
+}
+.fr-remit-progress.is-stopped .fr-remit-stage.is-current b{color:#b91c1c}
