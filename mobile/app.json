@@ -8,11 +8,11 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#061638",
     "android": {
-      "package": "com.flashremit.app",
+      "package": "ae.flashremit.customer",
       "versionCode": 2
     },
     "ios": {
-      "bundleIdentifier": "com.flashremit.app"
+      "bundleIdentifier": "ae.flashremit.customer"
     },
     "plugins": [
       "expo-secure-store",
