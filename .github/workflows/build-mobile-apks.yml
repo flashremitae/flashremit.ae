@@ -25,29 +25,39 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Prepare Customer Firebase configuration
         env:
           FIREBASE_JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_JSON }}
         run: |
-          if [ -z "$FIREBASE_JSON" ]; then
-            echo "::error::Missing GitHub Actions secret GOOGLE_SERVICES_CUSTOMER_JSON"
-            exit 1
-          fi
+          test -n "$FIREBASE_JSON" || { echo "::error::Missing GOOGLE_SERVICES_CUSTOMER_JSON"; exit 1; }
           printf '%s' "$FIREBASE_JSON" > google-services.customer.json
-          node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.customer'); if(!ok){console.error('Firebase JSON has no client for ae.flashremit.customer');process.exit(1)}; console.log('Customer Firebase package verified')"
-          cp google-services.customer.json google-services.json
+          node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.customer'); if(!ok){console.error('Firebase package mismatch');process.exit(1)}; console.log('Customer Firebase package verified')"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build Customer APK with EAS
+      - name: Generate Android project
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          GOOGLE_SERVICES_JSON: ./google-services.json
+          APP_VARIANT: customer
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::Missing GitHub Actions secret EXPO_TOKEN"
-            exit 1
-          fi
-          npx --yes eas-cli@latest build --platform android --profile customer-preview --non-interactive
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_URL"; exit 1; }
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_ANON_KEY"; exit 1; }
+          npx expo prebuild --platform android --clean
+      - name: Build Customer debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Upload Customer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: flash-remit-customer-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
 
   admin-apk:
     name: Build Admin APK
@@ -62,26 +72,36 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
       - name: Prepare Admin Firebase configuration
         env:
           FIREBASE_JSON: ${{ secrets.GOOGLE_SERVICES_ADMIN_JSON }}
         run: |
-          if [ -z "$FIREBASE_JSON" ]; then
-            echo "::error::Missing GitHub Actions secret GOOGLE_SERVICES_ADMIN_JSON"
-            exit 1
-          fi
+          test -n "$FIREBASE_JSON" || { echo "::error::Missing GOOGLE_SERVICES_ADMIN_JSON"; exit 1; }
           printf '%s' "$FIREBASE_JSON" > google-services.admin.json
-          node -e "const c=require('./google-services.admin.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.admin'); if(!ok){console.error('Firebase JSON has no client for ae.flashremit.admin');process.exit(1)}; console.log('Admin Firebase package verified')"
-          cp google-services.admin.json google-services.json
+          node -e "const c=require('./google-services.admin.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.admin'); if(!ok){console.error('Firebase package mismatch');process.exit(1)}; console.log('Admin Firebase package verified')"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Build Admin APK with EAS
+      - name: Generate Android project
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          GOOGLE_SERVICES_JSON: ./google-services.json
+          APP_VARIANT: admin
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: |
-          if [ -z "$EXPO_TOKEN" ]; then
-            echo "::error::Missing GitHub Actions secret EXPO_TOKEN"
-            exit 1
-          fi
-          npx --yes eas-cli@latest build --platform android --profile admin-preview --non-interactive
+          test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_URL"; exit 1; }
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_ANON_KEY"; exit 1; }
+          npx expo prebuild --platform android --clean
+      - name: Build Admin debug APK
+        working-directory: mobile/android
+        run: ./gradlew assembleDebug --no-daemon
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: flash-remit-admin-debug-apk
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
