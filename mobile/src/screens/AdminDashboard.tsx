@@ -10,7 +10,7 @@ type Row = Record<string, any> & { id: string };
 const MENU: {key:Section;label:string}[] = [
   {key:'overview',label:'Overview'},{key:'customers',label:'Customer directory'},
   {key:'kyc',label:'KYC review'},{key:'deposits',label:'Deposits'},
-  {key:'remittances',label:'Remittances'},{key:'cancellations',label:'Cancellations'},
+  {key:'remittances',label:'Send Money Internationally'},{key:'cancellations',label:'Cancellations'},
   {key:'refunds',label:'Refunds'},{key:'withdrawals',label:'Withdrawals'},
   {key:'buy-aed',label:'Buy AED'},{key:'support',label:'Customer support'},
   {key:'treasury',label:'Company treasury'},{key:'rewards',label:'Rewards offer'}
