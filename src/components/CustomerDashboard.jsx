@@ -10,7 +10,7 @@ import {
 const NAV = [
   ['overview','Overview',Home],['kyc','Identity verification',FileCheck2],['wallet','AED Wallet',Wallet],
   ['rewards','Rewards Wallet',Gift],['add-money','Add Money',Plus],['beneficiaries','Beneficiaries',Users],
-  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['buy-aed','Buy AED',ArrowUpRight],['transfers','Remittances',Send],['support','Support',CircleHelp],['profile','My Profile',UserRound]
+  ['wallet-transfer','Wallet to wallet',ArrowLeftRight],['buy-aed','Buy AED',ArrowUpRight],['transfers','Send Money Internationally',Send],['support','Support',CircleHelp],['profile','My Profile',UserRound]
 ];
 const money = n => 'AED ' + Number(n || 0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dateText = d => d ? new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}) : '—';
