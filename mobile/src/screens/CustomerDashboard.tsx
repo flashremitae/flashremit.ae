@@ -7,7 +7,7 @@ import { enablePushNotifications } from '../lib/notifications';
 type Screen = 'home'|'wallet'|'add'|'send'|'beneficiaries'|'wallet-transfer'|'activity'|'rewards'|'notifications'|'kyc'|'profile'|'support';
 const NAV: {key:Screen;label:string;icon:string}[] = [
  {key:'home',label:'Home',icon:'⌂'},{key:'wallet',label:'AED Wallet',icon:'◈'},{key:'add',label:'Add Money',icon:'+'},
- {key:'send',label:'Send Money',icon:'↗'},{key:'beneficiaries',label:'Beneficiaries',icon:'♙'},{key:'wallet-transfer',label:'Wallet transfer',icon:'⇄'},
+ {key:'send',label:'Send Money Internationally',icon:'↗'},{key:'beneficiaries',label:'Beneficiaries',icon:'♙'},{key:'wallet-transfer',label:'Wallet transfer',icon:'⇄'},
  {key:'activity',label:'Transactions',icon:'▤'},{key:'rewards',label:'Rewards Wallet',icon:'☆'},{key:'notifications',label:'Notifications',icon:'♧'},
  {key:'kyc',label:'Identity verification',icon:'✓'},{key:'profile',label:'My Profile',icon:'◉'},{key:'support',label:'Support',icon:'?'}
 ];
