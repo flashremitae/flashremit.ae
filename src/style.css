@@ -65,7 +65,7 @@
 .fr-status-rejected,.fr-status-failed,.fr-status-closed{background:#fff0ef;color:#bd4d47}
 .fr-status-pending,.fr-status-under-review,.fr-status-processing,.fr-status-open,.fr-status-in-review{background:#fff5e5;color:#a66a16}
 .fr-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:19px}
-.fr-metric{background:white;border:1px solid #e6edf1;border-radius:12px;padding:20px 21px;display:grid;gap:9px}
+.fr-metric{background:white;border:1px solid #e6edf1;border-radius:12px;padding:20px 21px;display:grid;gap:9px}.fr-metric-clickable{cursor:pointer;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease}.fr-metric-clickable:hover,.fr-metric-clickable:focus-visible{transform:translateY(-2px);border-color:#0aa895;box-shadow:0 8px 22px #10294212;outline:none}.fr-metric-clickable>small{display:flex;align-items:center;gap:5px;color:#0a9b8d}
 .fr-metric>span{display:flex;align-items:center;gap:8px;font-size:9px;letter-spacing:1px;font-weight:800;color:#8292a0}.fr-metric>span svg{width:16px;color:#0aa895}
 .fr-metric>b{font:800 24px Manrope;color:#102942}.fr-metric>small{font-size:10px;color:#8998a4}
 .fr-callout{display:flex;align-items:center;gap:15px;background:#eaf7f4;border:1px solid #d3eee7;border-radius:11px;padding:17px 18px;margin:18px 0 26px}
