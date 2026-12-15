@@ -102,8 +102,6 @@ jobs:
         working-directory: mobile/android
         env:
           APP_VARIANT: admin
-        env:
-          APP_VARIANT: admin
           NODE_ENV: production
         run: ./gradlew assembleRelease --no-daemon
       - name: Upload Admin APK
