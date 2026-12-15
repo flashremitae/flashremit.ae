@@ -24,7 +24,7 @@ function RemittanceProgress({status:rawStatus}){
  const active=complete?3:value==='processing'||value==='payout_processing'?2:value==='amount_verified'||value==='verified'?1:0;
  return <div className={'fr-remit-progress '+(failed?'is-stopped':'')} aria-label={'Transfer progress: '+value}>
   <div className="fr-remit-progress-head"><b>Transfer progress</b><span>{failed?'Stopped · '+value.replaceAll('_',' '):value.replaceAll('_',' ')}</span></div>
-  <div className="fr-remit-progress-track">{REMIT_STEPS.map(([label,desc],i)=><div key={label} className={'fr-remit-stage '+(failed?(i===active?'is-current':''):complete||i<active?'is-done':i===active?'is-current':'')}><i>{i<active&&!failed?'✓':i+1}</i><div><b>{label}</b><small>{desc}</small></div></div>)}</div>
+  <div className="fr-remit-progress-track">{REMIT_STEPS.map(([label,desc],i)=><div key={label} className={'fr-remit-stage fr-remit-color-'+i+' '+(failed?(i===active?'is-current':''):complete||i<active?'is-done':i===active?'is-current':'')}><i>{i<active&&!failed?'✓':i+1}</i><div><b>{label}</b><small>{desc}</small></div></div>)}</div>
   {failed&&<p className="fr-remit-progress-note">This transfer is not progressing. Please check the status details or contact support.</p>}
   {!failed&&value==='pending'&&<p className="fr-remit-progress-note">Amount verification is pending. The next stage will appear after the payment checks are completed.</p>}
  </div>;
