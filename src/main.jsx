@@ -159,7 +159,7 @@ function App() {
       if (!cancelled) setFxRateState('unavailable');
     }
     loadFxRates();
-    const timer = window.setInterval(loadFxRates, 60000);
+    const timer = window.setInterval(loadFxRates, 14400000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
@@ -274,10 +274,10 @@ function App() {
     </header>
 
     <main>
-      <section className="fx-ticker" aria-label="Live AED exchange rates">
+      <section className="fx-ticker" aria-label="AED reference exchange rates">
         <div className="fx-ticker-heading">
-          <span><i className={fxRateState === 'live' ? 'fx-live-dot' : 'fx-muted-dot'}/>{fxRateState === 'live' ? 'AED MARKET RATES' : 'AED EXCHANGE RATES'}</span>
-          <small>{fxUpdatedAt ? 'Updated ' + new Date(fxUpdatedAt).toLocaleString() : fxRateState === 'loading' ? 'Checking rate feed…' : 'Live feed not configured'}</small>
+          <span><i className={fxRateState === 'live' ? 'fx-live-dot' : 'fx-muted-dot'}/>AED REFERENCE RATES</span>
+          <small>{fxUpdatedAt ? 'Updated ' + new Date(fxUpdatedAt).toLocaleString() : fxRateState === 'loading' ? 'Checking rate feed…' : 'Reference rates unavailable'}</small>
         </div>
         <div className="fx-ticker-window"><div className="fx-ticker-track">
           {[0,1].map(copy => <div className="fx-ticker-group" key={copy} aria-hidden={copy === 1}>
@@ -286,7 +286,7 @@ function App() {
             ))}
           </div>)}
         </div></div>
-        {fxRateState !== 'live' && <p className="fx-ticker-note">Rates appear after the secure FX API key is configured. No estimated rates are shown as live.</p>}
+        {fxRateState !== 'live' && <p className="fx-ticker-note">Reference rates are temporarily unavailable. Values are indicative market references, not guaranteed payout quotes.</p>}
       </section>
       <section className="hero">
         <div className="hero-copy">
@@ -305,9 +305,9 @@ function App() {
           <div className="receive-box"><div className="receive-value">{received===null?'—':Math.round(received).toLocaleString('en-US')}</div><button className="currency-select" onClick={() => setShowDestinations(!showDestinations)}><span>{selected.flag}</span> {selected.currency} <ChevronDown size={15}/></button></div>
           {showDestinations && <div className="destination-menu">{destinations.map(d => <button key={d.code} onClick={() => {setDestination(d.code);setShowDestinations(false)}}><img src={'https://flagcdn.com/w40/'+d.code.toLowerCase()+'.png'} alt="" loading="lazy"/><span>{d.name}</span><b>{d.currency}</b></button>)}</div>}
           {!amountValid && <p className="disclaimer">Enter an amount between AED 100 and AED 5,000.</p>}
-          <div className="calc-details"><div><span>Exchange rate</span><b>{selectedRate ? `1 AED = ${selectedRate.toLocaleString('en-US',{maximumFractionDigits:6})} ${selected.currency}` : 'Live quote unavailable'}</b></div><div><span>Transfer fee</span><b>{fee === 0 ? 'AED 0' : 'AED 10'}</b></div>{rewardEligible && <div className="reward-line"><span>Estimated extra reward</span><b>+{rewardCount.toLocaleString()} {selected.currency}</b></div>}</div>
+          <div className="calc-details"><div><span>Exchange rate</span><b>{selectedRate ? `1 AED = ${selectedRate.toLocaleString('en-US',{maximumFractionDigits:6})} ${selected.currency}` : 'Reference rate unavailable'}</b></div><div><span>Transfer fee</span><b>{fee === 0 ? 'AED 0' : 'AED 10'}</b></div>{rewardEligible && <div className="reward-line"><span>Estimated extra reward</span><b>+{rewardCount.toLocaleString()} {selected.currency}</b></div>}</div>
           <div className="calc-total"><span>Total to pay</span><b>AED {(numericAmount + fee).toLocaleString('en-US', {maximumFractionDigits:2})}</b></div>
-          <p className="disclaimer">Reference market rate from the live FX feed. Your final customer rate and payout amount are confirmed before a live transfer.</p>
+          <p className="disclaimer">Indicative reference rate from Frankfurter. This is not a guaranteed payout quote; your final customer rate and payout amount are confirmed before transfer.</p>
           <button disabled={!amountValid || !selectedRate} onClick={() => openAuth('login')} className="btn btn-primary btn-full">Start a transfer <ArrowRight size={17}/></button>
         </div>
         <div className="hero-orbit orbit-one"/><div className="hero-orbit orbit-two"/>
