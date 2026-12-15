@@ -2,7 +2,7 @@ import React,{useCallback,useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase';
 import {Activity,ArrowUpRight,BadgeCheck,Banknote,Bell,Building2,CheckCircle2,Landmark,ClipboardList,FileCheck2,Gift,LogOut,RefreshCw,ShieldCheck,Wallet,XCircle} from 'lucide-react';
 
-const MENU=[['overview','Overview'],['buy-aed-pending','Buy AED pending orders'],['kyc','KYC review'],['deposits','Deposits'],['remittances','Remittances'],['cancellations','Cancellations'],['refunds','Refunds'],['withdrawals','Withdrawals'],['buy-aed','Buy AED'],['treasury','Company Treasury'],['customers','Customer directory'],['support','Support'],['rewards','Rewards offer']];
+const MENU=[['overview','Overview'],['buy-aed-pending','Buy AED pending orders'],['kyc','KYC review'],['deposits','Deposits'],['remittances','Send Money Internationally'],['cancellations','Cancellations'],['refunds','Refunds'],['withdrawals','Withdrawals'],['buy-aed','Buy AED'],['treasury','Company Treasury'],['customers','Customer directory'],['support','Support'],['rewards','Rewards offer']];
 const fmt=n=>'AED '+Number(n||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dt=d=>d?new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}):'—';
 const st=s=><span className={'fr-status fr-status-'+String(s||'pending').toLowerCase().replaceAll('_','-')}>{String(s||'pending').replaceAll('_',' ')}</span>;
