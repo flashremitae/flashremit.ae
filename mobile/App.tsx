@@ -64,6 +64,17 @@ export default function App() {
   };
 
   useEffect(() => { if (session && accountRole === 'customer') void loadNotifications(); }, [session?.user.id, accountRole]);
+
+  useEffect(() => {
+    if (!session || (accountRole !== 'customer' && accountRole !== 'admin')) return;
+    let cancelled = false;
+    enablePushNotifications(session, accountRole).then(pushToken => {
+      if (!cancelled) setToken(pushToken);
+    }).catch(error => {
+      if (!cancelled) setMessage(error?.message || 'Could not register this device for push notifications.');
+    });
+    return () => { cancelled = true; };
+  }, [session?.user.id, accountRole]);
   useEffect(() => {
     const received = Notifications.addNotificationReceivedListener(n => {
       setMessage(n.request.content.body?.toString() ?? 'You have a transaction update.');
