@@ -17,7 +17,7 @@ Notifications.setNotificationHandler({
   })
 });
 
-export async function enablePushNotifications(session: Session) {
+export async function enablePushNotifications(session: Session, appRole: 'customer' | 'admin') {
   if (!supabase) throw new Error('Supabase is not configured.');
   if (!Device.isDevice) throw new Error('Push notifications require a physical device.');
 
@@ -32,13 +32,14 @@ export async function enablePushNotifications(session: Session) {
 
   let permission = await Notifications.getPermissionsAsync();
   if (!permission.granted) permission = await Notifications.requestPermissionsAsync();
-  if (!permission.granted) throw new Error('Notification permission was not granted. Enable it in your device settings.');
+  if (!permission.granted) throw new Error('Notification permission was not granted. Enable notifications in your Android settings.');
 
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   if (!projectId) throw new Error('Expo project ID is missing from app configuration.');
 
   const token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
-  const { error } = await supabase.from('customer_push_tokens').upsert({
+  const table = appRole === 'admin' ? 'admin_push_tokens' : 'customer_push_tokens';
+  const { error } = await supabase.from(table).upsert({
     user_id: session.user.id,
     expo_push_token: token,
     device_platform: Platform.OS,
