@@ -177,7 +177,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
     const {data:quote,error}=await supabase.rpc('create_remittance_quote',{
       p_beneficiary_id:remitForm.beneficiary_id,
       p_amount_aed:amount,
-      p_reward_mode:remitForm.reward_mode
+      p_reward_mode:isRewardEligible?remitForm.reward_mode:'none'
     });
     if(error) throw error;
     if(!quote?.id) throw new Error('The server did not return a valid quote. Please try again.');
@@ -260,6 +260,13 @@ export default function CustomerDashboard({ user, onSignOut }) {
     setRewardMove({amount_aed:'',passcode:''});return {message:'Rewards moved to your AED Wallet.'};
   })};
 
+  const selectedRemitBeneficiary = data.beneficiaries.find(b=>b.id===remitForm.beneficiary_id);
+  const remitAmountNumber = Number(remitForm.amount_aed);
+  const isRewardEligible = !!selectedRemitBeneficiary
+    && ['IN','PK'].includes(String(selectedRemitBeneficiary.country_code||'').toUpperCase())
+    && ((String(selectedRemitBeneficiary.country_code||'').toUpperCase()==='IN' && String(selectedRemitBeneficiary.payout_currency||'').toUpperCase()==='INR')
+      || (String(selectedRemitBeneficiary.country_code||'').toUpperCase()==='PK' && String(selectedRemitBeneficiary.payout_currency||'').toUpperCase()==='PKR'))
+    && Number.isFinite(remitAmountNumber) && remitAmountNumber>=1100 && remitAmountNumber<=5000;
   const kycStatus = data.kyc?.status || 'not_submitted';
   const title = NAV.find(x=>x[0]===tab)?.[1] || 'Overview';
   const status = s => <span className={'fr-status fr-status-'+String(s||'pending').toLowerCase().replaceAll('_','-')}>{String(s||'pending').replaceAll('_',' ')}</span>;
@@ -325,9 +332,9 @@ export default function CustomerDashboard({ user, onSignOut }) {
           {REMITTANCE_BOOKING_ENABLED?<div className="fr-panel fr-form-panel">
             <PanelTitle title="Create an international transfer quote"/>
             {!approved?<div className="fr-callout"><ShieldCheck/><div><b>KYC approval required</b><p>Your latest identity verification must be approved before requesting a payout quote.</p></div></div>:data.wallet?.status!=='active'?<div className="fr-callout"><Wallet/><div><b>Active AED wallet required</b><p>Your AED wallet must be active and have enough available funds when you confirm.</p></div></div>:<form className="fr-form-grid" onSubmit={requestRemittanceQuote}>
-              <label className="fr-field">Beneficiary<select required value={remitForm.beneficiary_id} onChange={e=>{setRemitForm(v=>({...v,beneficiary_id:e.target.value}));setRemitQuote(null);}}><option value="">Choose a saved beneficiary</option>{data.beneficiaries.map(b=><option key={b.id} value={b.id}>{b.recipient_name} · {b.country_name} · {b.payout_currency}</option>)}</select></label>
-              <label className="fr-field">Send amount (AED)<input type="number" min="100" max="5000" step="0.01" required value={remitForm.amount_aed} onChange={e=>{setRemitForm(v=>({...v,amount_aed:e.target.value}));setRemitQuote(null);}} placeholder="100–5,000"/></label>
-              <label className="fr-field">Reward option<select value={remitForm.reward_mode} onChange={e=>{setRemitForm(v=>({...v,reward_mode:e.target.value}));setRemitQuote(null);}}><option value="none">No reward</option><option value="extra_currency">Add extra INR / PKR to beneficiary (India/Pakistan only)</option><option value="aed_cashback">AED cashback to Rewards Wallet (India/Pakistan only)</option></select></label>
+              <label className="fr-field">Beneficiary<select required value={remitForm.beneficiary_id} onChange={e=>{const b=data.beneficiaries.find(x=>x.id===e.target.value);const amt=Number(remitForm.amount_aed);const eligible=!!b&&['IN','PK'].includes(String(b.country_code||'').toUpperCase())&&((String(b.country_code||'').toUpperCase()==='IN'&&String(b.payout_currency||'').toUpperCase()==='INR')||(String(b.country_code||'').toUpperCase()==='PK'&&String(b.payout_currency||'').toUpperCase()==='PKR'))&&Number.isFinite(amt)&&amt>=1100&&amt<=5000;setRemitForm(v=>({...v,beneficiary_id:e.target.value,reward_mode:eligible?v.reward_mode:'none'}));setRemitQuote(null);}}><option value="">Choose a saved beneficiary</option>{data.beneficiaries.map(b=><option key={b.id} value={b.id}>{b.recipient_name} · {b.country_name} · {b.payout_currency}</option>)}</select></label>
+              <label className="fr-field">Send amount (AED)<input type="number" min="100" max="5000" step="0.01" required value={remitForm.amount_aed} onChange={e=>{const amount=Number(e.target.value);const b=data.beneficiaries.find(x=>x.id===remitForm.beneficiary_id);const country=String(b?.country_code||'').toUpperCase();const currency=String(b?.payout_currency||'').toUpperCase();const eligible=!!b&&((country==='IN'&&currency==='INR')||(country==='PK'&&currency==='PKR'))&&Number.isFinite(amount)&&amount>=1100&&amount<=5000;setRemitForm(v=>({...v,amount_aed:e.target.value,reward_mode:eligible?v.reward_mode:'none'}));setRemitQuote(null);}} placeholder="100–5,000"/></label>
+              {isRewardEligible?<label className="fr-field">Reward option<select value={remitForm.reward_mode} onChange={e=>{setRemitForm(v=>({...v,reward_mode:e.target.value}));setRemitQuote(null);}}><option value="none">No reward</option><option value="extra_currency">Add extra INR / PKR to beneficiary</option><option value="aed_cashback">AED cashback to Rewards Wallet</option></select></label>:<p className="fr-form-note fr-span-2">No reward applies to this transfer. Flash Remit will automatically continue with the standard payout amount.</p>}
               <p className="fr-form-note">The payout rate is taken from the currently published admin-approved rate card. Your final rate, recipient amount and fee are calculated on the server. Quotes expire within five minutes. The market reference rate is not a guaranteed payout rate.</p>
               <button className="fr-primary" disabled={busy||data.beneficiaries.length===0}>Get secure payout quote</button>
             </form>}
