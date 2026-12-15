@@ -3,7 +3,7 @@ const fs = require('fs');
 module.exports = ({ config }) => {
   const variant = process.env.APP_VARIANT === 'admin' ? 'admin' : 'customer';
   const isAdmin = variant === 'admin';
-  const packageName = isAdmin ? 'com.flashremit.adminapp' : 'com.flashremit.mobile';
+  const packageName = isAdmin ? 'com.flashremit.admin' : 'com.flashremit.app';
   const firebaseFile = isAdmin ? './google-services.admin.json' : './google-services.customer.json';
 
   if (!fs.existsSync(firebaseFile)) {
