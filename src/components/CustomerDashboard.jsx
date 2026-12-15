@@ -52,6 +52,9 @@ export default function CustomerDashboard({ user, onSignOut }) {
   const [withdraw,setWithdraw] = useState({wallet_type:'main',payout_method:'botim_pay',amount_aed:'',mobile_number:'',bank_name:'',account_holder_name:'',iban:'',passcode:''});
   const [requestReason,setRequestReason] = useState({});
   const [expandedRemittance,setExpandedRemittance] = useState(null);
+  const [remitForm,setRemitForm] = useState({beneficiary_id:'',amount_aed:'',reward_mode:'none',passcode:''});
+  const [remitQuote,setRemitQuote] = useState(null);
+  const [quoteConfirmKey,setQuoteConfirmKey] = useState('');
 
   const loadData = useCallback(async (silent=false) => {
     if(!silent) setLoading(true); setError('');
@@ -163,6 +166,36 @@ export default function CustomerDashboard({ user, onSignOut }) {
     if(row.payout_method==='cash_pickup'&&!row.city.trim()) throw new Error('Enter the cash-pickup city.');
     const {error}=await supabase.from('beneficiaries').insert(row);
     if(error) throw error;return {message:'Beneficiary saved.'};
+  })};
+  const requestRemittanceQuote = e => {e.preventDefault();return act(async()=>{
+    if(!approved) throw new Error('Your latest KYC application must be approved before sending internationally.');
+    if(data.wallet?.status!=='active') throw new Error('Your AED wallet must be active before requesting a quote.');
+    if(!remitForm.beneficiary_id) throw new Error('Choose a saved beneficiary.');
+    const amount=Number(remitForm.amount_aed);
+    if(!Number.isFinite(amount)||amount<100||amount>5000) throw new Error('Transfer amount must be between AED 100 and AED 5,000.');
+    const {data:quote,error}=await supabase.rpc('create_remittance_quote',{
+      p_beneficiary_id:remitForm.beneficiary_id,
+      p_amount_aed:amount,
+      p_reward_mode:remitForm.reward_mode
+    });
+    if(error) throw error;
+    if(!quote?.id) throw new Error('The server did not return a valid quote. Please try again.');
+    setRemitQuote(quote);
+    setQuoteConfirmKey(crypto.randomUUID());
+    return {message:'Your secure payout quote is ready. Review the locked details before confirming.'};
+  })};
+  const confirmRemittanceQuote = e => {e.preventDefault();return act(async()=>{
+    if(!remitQuote?.id) throw new Error('Request a new quote before confirming.');
+    if(!/^\\d{6}$/.test(remitForm.passcode)) throw new Error('Enter your six-digit wallet passcode.');
+    const {data:requestId,error}=await supabase.rpc('confirm_remittance_quote',{
+      p_quote_id:remitQuote.id,
+      p_passcode:remitForm.passcode,
+      p_idempotency_key:quoteConfirmKey
+    });
+    if(error) throw error;
+    setRemitQuote(null);setQuoteConfirmKey('');
+    setRemitForm({beneficiary_id:'',amount_aed:'',reward_mode:'none',passcode:''});
+    return {message:'Your remittance request was submitted. Funds are held for manual payout processing.'};
   })};
   const fetchWalletRecipient = async () => {
     const mobile=walletTransfer.mobile.trim();
@@ -287,7 +320,31 @@ export default function CustomerDashboard({ user, onSignOut }) {
           </div>}
           <div className="fr-panel"><PanelTitle title="Buy AED order history"/><SimpleTable rows={data.buyAedOrders} columns={[[ 'inr_amount',v=>'INR '+Number(v||0).toLocaleString('en-IN')],['aed_amount',v=>money(v)],['inr_per_aed',v=>Number(v||0).toFixed(4)],['payment_method'],['status',status],['created_at',dateText]]}/></div>
         </>}
-        {tab==='transfers'&&<><SectionIntro title="Send Money Internationally" text="Review your international transfer history, promotional rewards and cancellation/refund requests."/><div className="fr-callout"><Clock3/><div><b>Customer remittance booking is not enabled yet</b><p>The homepage shows a reference market rate only. Booking will be enabled after server-locked payout quotes and verified payout routes are ready.</p></div></div><div className="fr-panel"><PanelTitle title="Transfer history"/>{data.remittances.length===0?<Empty text="No remittances yet."/>:data.remittances.map(r=><div className="fr-transfer-row fr-transfer-row-tracked" key={r.id}><div className="fr-transfer-summary"><b><span className="fr-transfer-currency"><img src="https://flagcdn.com/w40/ae.png" alt="UAE flag" width="22" height="15" style={{display:'inline-block',objectFit:'cover',verticalAlign:'middle',marginRight:6,borderRadius:2}}/> AED {Number(r.amount_aed||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2})}</span> · <span className="fr-transfer-currency"><img src={transferFlagUrl(r, data.beneficiaries)} alt={transferCountryName(r, data.beneficiaries)+' flag'} width="22" height="15" style={{display:'inline-block',objectFit:'cover',verticalAlign:'middle',marginRight:6,borderRadius:2}}/> {r.payout_currency}</span></b><small>{dateText(r.created_at)} · {r.remittance_reference||'Reference pending'}</small><small>{r.reward_mode==='none'?'No reward':r.reward_mode.replaceAll('_',' ')+': '+Number(r.reward_amount_local||0).toLocaleString()+' '+(r.reward_currency||'')}</small><button type="button" className="fr-transfer-details-btn" aria-expanded={expandedRemittance===r.id} onClick={()=>setExpandedRemittance(v=>v===r.id?null:r.id)}>{expandedRemittance===r.id?'Hide details':'View details'} <span>{expandedRemittance===r.id?'−':'+'}</span></button></div><div className="fr-transfer-status">{status(r.status)}{['pending','processing'].includes(r.status)&&<div className="fr-row-actions"><input placeholder="Reason (min 5 chars)" value={requestReason[r.id]||''} onChange={e=>setRequestReason(v=>({...v,[r.id]:e.target.value}))}/><button onClick={()=>requestAction('cancel',r.id)} disabled={busy}>Request cancellation</button><button onClick={()=>requestAction('refund',r.id)} disabled={busy}>Request refund</button></div>}</div>{expandedRemittance===r.id&&<RemittanceProgress status={r.status}/>}</div>)}</div></>}
+        {tab==='transfers'&&<><SectionIntro title="Send Money Internationally" text="Request a server-calculated payout quote, review the locked amount and confirm securely. Payouts are processed manually by our operations team."/>
+          <div className="fr-panel fr-form-panel">
+            <PanelTitle title="Create an international transfer quote"/>
+            {!approved?<div className="fr-callout"><ShieldCheck/><div><b>KYC approval required</b><p>Your latest identity verification must be approved before requesting a payout quote.</p></div></div>:data.wallet?.status!=='active'?<div className="fr-callout"><Wallet/><div><b>Active AED wallet required</b><p>Your AED wallet must be active and have enough available funds when you confirm.</p></div></div>:<form className="fr-form-grid" onSubmit={requestRemittanceQuote}>
+              <label className="fr-field">Beneficiary<select required value={remitForm.beneficiary_id} onChange={e=>{setRemitForm(v=>({...v,beneficiary_id:e.target.value}));setRemitQuote(null);}}><option value="">Choose a saved beneficiary</option>{data.beneficiaries.map(b=><option key={b.id} value={b.id}>{b.recipient_name} · {b.country_name} · {b.payout_currency}</option>)}</select></label>
+              <label className="fr-field">Send amount (AED)<input type="number" min="100" max="5000" step="0.01" required value={remitForm.amount_aed} onChange={e=>{setRemitForm(v=>({...v,amount_aed:e.target.value}));setRemitQuote(null);}} placeholder="100–5,000"/></label>
+              <label className="fr-field">Reward option<select value={remitForm.reward_mode} onChange={e=>{setRemitForm(v=>({...v,reward_mode:e.target.value}));setRemitQuote(null);}}><option value="none">No reward</option><option value="extra_currency">Add extra INR / PKR to beneficiary (India/Pakistan only)</option><option value="aed_cashback">AED cashback to Rewards Wallet (India/Pakistan only)</option></select></label>
+              <p className="fr-form-note">The payout rate is taken from the currently published admin-approved rate card. Your final rate, recipient amount and fee are calculated on the server. Quotes expire within five minutes. The market reference rate is not a guaranteed payout rate.</p>
+              <button className="fr-primary" disabled={busy||data.beneficiaries.length===0}>Get secure payout quote</button>
+            </form>}
+            {remitQuote&&<div className="fr-quote-card">
+              <PanelTitle title="Your locked payout quote"/>
+              <div className="fr-metrics">
+                <div className="fr-metric"><span>YOU SEND</span><b>{money(remitQuote.amount_aed)}</b></div>
+                <div className="fr-metric"><span>TRANSFER FEE</span><b>{money(remitQuote.fee_aed)}</b></div>
+                <div className="fr-metric"><span>TOTAL WALLET DEBIT</span><b>{money(remitQuote.total_payable_aed)}</b></div>
+              </div>
+              <div className="fr-quote-details"><p><b>Approved payout rate:</b> 1 AED = {Number(remitQuote.exchange_rate).toLocaleString('en-US',{maximumFractionDigits:8})} {remitQuote.payout_currency}</p><p><b>Beneficiary receives:</b> {Number(remitQuote.recipient_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} {remitQuote.payout_currency}</p><p><b>Quote expires:</b> {dateText(remitQuote.expires_at)}</p><p><b>Reward:</b> {remitQuote.reward_mode==='none'?'None':remitQuote.reward_mode.replaceAll('_',' ')}</p><p className="fr-form-note">The rate and payout amount are locked in this quote and cannot be edited by you or the admin during manual payout processing.</p></div>
+              <form className="fr-form-grid" onSubmit={confirmRemittanceQuote}>
+                <label className="fr-field">6-digit wallet passcode<input type="password" inputMode="numeric" maxLength="6" required value={remitForm.passcode} onChange={e=>setRemitForm(v=>({...v,passcode:e.target.value}))}/></label>
+                <div className="fr-row-actions"><button type="submit" className="fr-primary" disabled={busy||!/^\\d{6}$/.test(remitForm.passcode)}>Confirm and hold funds</button><button type="button" className="fr-secondary" disabled={busy} onClick={()=>{setRemitQuote(null);setQuoteConfirmKey('');setRemitForm(v=>({...v,passcode:''}));}}>Cancel quote</button></div>
+              </form>
+            </div>}
+          </div>
+          <div className="fr-panel"><PanelTitle title="Transfer history"/>{data.remittances.length===0?<Empty text="No remittances yet."/>:data.remittances.map(r=><div className="fr-transfer-row fr-transfer-row-tracked" key={r.id}><div className="fr-transfer-summary"><b><span className="fr-transfer-currency"><img src="https://flagcdn.com/w40/ae.png" alt="UAE flag" width="22" height="15" style={{display:'inline-block',objectFit:'cover',verticalAlign:'middle',marginRight:6,borderRadius:2}}/> AED {Number(r.amount_aed||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2})}</span> · <span className="fr-transfer-currency"><img src={transferFlagUrl(r, data.beneficiaries)} alt={transferCountryName(r, data.beneficiaries)+' flag'} width="22" height="15" style={{display:'inline-block',objectFit:'cover',verticalAlign:'middle',marginRight:6,borderRadius:2}}/> {r.payout_currency}</span></b><small>{dateText(r.created_at)} · {r.remittance_reference||'Reference pending'}</small><small>{r.reward_mode==='none'?'No reward':r.reward_mode.replaceAll('_',' ')+': '+Number(r.reward_amount_local||0).toLocaleString()+' '+(r.reward_currency||'')}</small><button type="button" className="fr-transfer-details-btn" aria-expanded={expandedRemittance===r.id} onClick={()=>setExpandedRemittance(v=>v===r.id?null:r.id)}>{expandedRemittance===r.id?'Hide details':'View details'} <span>{expandedRemittance===r.id?'−':'+'}</span></button></div><div className="fr-transfer-status">{status(r.status)}{['pending','processing'].includes(r.status)&&<div className="fr-row-actions"><input placeholder="Reason (min 5 chars)" value={requestReason[r.id]||''} onChange={e=>setRequestReason(v=>({...v,[r.id]:e.target.value}))}/><button onClick={()=>requestAction('cancel',r.id)} disabled={busy}>Request cancellation</button><button onClick={()=>requestAction('refund',r.id)} disabled={busy}>Request refund</button></div>}</div>{expandedRemittance===r.id&&<RemittanceProgress status={r.status}/>}</div>)}</div></>}
         {tab==='profile'&&<><SectionIntro title="My Profile" text="Your account details, customer identity and security settings."/><div className="fr-panel fr-profile-identity"><div className="fr-profile-avatar">{(data.profile?.full_name||user.email||'F').slice(0,1).toUpperCase()}</div><div><b>{data.profile?.full_name||'Flash Remit customer'}</b><small>{user.email}</small></div></div><div className="fr-panel fr-form-panel"><div className="fr-support-customer-id"><span>Permanent Customer ID</span><b>{data.profile?.customer_id||'Pending assignment'}</b><small>This ID is assigned to your account and is not generated from your mobile number.</small></div><form className="fr-form-grid" onSubmit={saveProfile}><label className="fr-field">Username<input required minLength={3} maxLength={24} pattern="[A-Za-z0-9_]{3,24}" autoComplete="username" value={profileUsername} onChange={e=>setProfileUsername(e.target.value.toLowerCase())} placeholder="Choose a unique username"/><small>3–24 letters, numbers or underscores.</small></label><label className="fr-field">Full name<input value={data.profile?.full_name||''} readOnly/></label><label className="fr-field">Registered phone<input value={data.profile?.phone||''} readOnly/></label><label className="fr-field">Email<input value={user.email||''} readOnly/></label><button className="fr-primary" disabled={busy}>Save username</button></form></div><div className="fr-panel fr-form-panel"><PanelTitle title="Set or update wallet passcode"/><form className="fr-inline-form" onSubmit={savePasscode}><label className="fr-field">New 6-digit passcode<input type="password" inputMode="numeric" maxLength="6" required value={passcode} onChange={e=>setPasscode(e.target.value)}/></label><button className="fr-secondary" disabled={busy}>Save passcode</button></form></div></>}
         {tab==='support'&&<><SectionIntro title="Support centre" text="Get help with your account or a transfer. Transfer-related questions can be sent directly to our WhatsApp support team."/>
           <div className="fr-panel fr-form-panel">
