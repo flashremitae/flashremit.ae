@@ -36,7 +36,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_JSON" > google-services.customer.json
-          node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='com.flashremit.mobile'); if(!ok){console.error('Firebase JSON has no client for com.flashremit.mobile');process.exit(1)}; console.log('Customer Firebase package verified')"
+          node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='com.flashremit.app'); if(!ok){console.error('Firebase JSON has no client for com.flashremit.app');process.exit(1)}; console.log('Customer Firebase package verified')"
           cp google-services.customer.json google-services.json
 
       - name: Install dependencies
@@ -63,11 +63,6 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
       - name: Prepare Admin Firebase configuration
         env:
           FIREBASE_JSON: ${{ secrets.GOOGLE_SERVICES_ADMIN_JSON }}
@@ -77,7 +72,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_JSON" > google-services.admin.json
-          node -e "const c=require('./google-services.admin.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='com.flashremit.adminapp'); if(!ok){console.error('Firebase JSON has no client for com.flashremit.adminapp');process.exit(1)}; console.log('Admin Firebase package verified')"
+          node -e "const c=require('./google-services.admin.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='com.flashremit.admin'); if(!ok){console.error('Firebase JSON has no client for com.flashremit.admin');process.exit(1)}; console.log('Admin Firebase package verified')"
           cp google-services.admin.json google-services.json
 
       - name: Install dependencies
