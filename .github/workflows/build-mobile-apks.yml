@@ -11,7 +11,7 @@ on:
           - customer
           - admin
           - both
-        default: customer
+        default: both
 
 permissions:
   contents: read
