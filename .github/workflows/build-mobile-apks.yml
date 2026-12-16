@@ -12,11 +12,6 @@ on:
           - admin
           - both
         default: customer
-  push:
-    branches: [main]
-    paths:
-      - "mobile/**"
-      - ".github/workflows/build-mobile-apks.yml"
 
 permissions:
   contents: read
