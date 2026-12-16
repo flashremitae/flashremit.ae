@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Constants from 'expo-constants';
-import { ActivityIndicator, Alert, AppState, Button, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Button, Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './src/lib/supabase';
@@ -104,11 +104,11 @@ export default function App() {
 
   if (accountRole === 'blocked') return <SafeAreaView style={styles.center}><Text style={styles.title}>Access not permitted</Text><Text style={styles.muted}>{APP_VARIANT === 'admin' ? 'This Admin app is restricted to approved staff accounts.' : 'Please use the Admin app to access staff functions.'}</Text><Button title="Sign out" color="#A52A2A" onPress={() => run(signOut)}/></SafeAreaView>;
 
-  if (accountRole === 'admin') return <SafeAreaView style={styles.page}><AdminDashboard email={session.user.email || ''} role={roleName} onSignOut={() => run(signOut)}/></SafeAreaView>;
+  if (accountRole === 'admin') return <SafeAreaView style={styles.page}><StatusBar barStyle="light-content" backgroundColor="#061638"/><AdminDashboard email={session.user.email || ''} role={roleName} onSignOut={() => run(signOut)}/></SafeAreaView>;
 
   return <CustomerDashboard session={session} onSignOut={() => run(signOut)} />;
 }
 
 const styles = StyleSheet.create({
-  page:{flex:1,backgroundColor:'#F4F7FC'},content:{padding:22,gap:16},center:{flex:1,justifyContent:'center',padding:26,gap:14,backgroundColor:'#F4F7FC'},brand:{fontSize:14,fontWeight:'900',letterSpacing:2,color:'#0B5FFF'},title:{fontSize:28,fontWeight:'800',color:'#061638'},muted:{color:'#64748B',lineHeight:21},input:{backgroundColor:'#FFF',borderWidth:1,borderColor:'#D9E2F0',borderRadius:12,padding:14},card:{backgroundColor:'#FFF',borderRadius:18,padding:18,gap:10,borderWidth:1,borderColor:'#E4EAF3'},cardTitle:{fontSize:18,fontWeight:'800',color:'#061638'},notice:{paddingVertical:12,borderTopWidth:1,borderTopColor:'#E8EDF5',gap:4},noticeTitle:{fontWeight:'700',color:'#061638'},small:{fontSize:11,color:'#64748B'},message:{color:'#0B5FFF',marginTop:8}
+  page:{flex:1,backgroundColor:'#F4F7FC',paddingTop:Platform.OS==='android'?(StatusBar.currentHeight||0):0},content:{padding:22,gap:16},center:{flex:1,justifyContent:'center',padding:26,gap:14,backgroundColor:'#F4F7FC'},brand:{fontSize:14,fontWeight:'900',letterSpacing:2,color:'#0B5FFF'},title:{fontSize:28,fontWeight:'800',color:'#061638'},muted:{color:'#64748B',lineHeight:21},input:{backgroundColor:'#FFF',borderWidth:1,borderColor:'#D9E2F0',borderRadius:12,padding:14},card:{backgroundColor:'#FFF',borderRadius:18,padding:18,gap:10,borderWidth:1,borderColor:'#E4EAF3'},cardTitle:{fontSize:18,fontWeight:'800',color:'#061638'},notice:{paddingVertical:12,borderTopWidth:1,borderTopColor:'#E8EDF5',gap:4},noticeTitle:{fontWeight:'700',color:'#061638'},small:{fontSize:11,color:'#64748B'},message:{color:'#0B5FFF',marginTop:8}
 });
