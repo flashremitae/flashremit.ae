@@ -89,7 +89,7 @@ jobs:
           retention-days: 14
 
   admin-apk:
-    if: github.event_name == 'workflow_dispatch' && (inputs.build_target == 'admin' || inputs.build_target == 'both')
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.build_target == 'admin' || inputs.build_target == 'both'))
     name: Build Admin APK
     runs-on: ubuntu-latest
     defaults:
