@@ -6,7 +6,7 @@
     "scheme": "flashremit",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#061638",
+    "backgroundColor": "#071A35",
     "android": {
       "package": "ae.flashremit.customer",
       "versionCode": 3
