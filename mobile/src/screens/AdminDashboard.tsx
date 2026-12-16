@@ -70,13 +70,18 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
   },[]);
   useEffect(()=>{void load();},[load]);
 
-  const act=async(fn:()=>Promise<void>)=>{
+  const act=async(fn:()=>Promise<void|boolean>)=>{
     setBusy(true);setError('');setMessage('');
-    try{await fn();setMessage('Action completed successfully.');await load(true);}
+    try{const pushAccepted=await fn();setMessage(pushAccepted===false?'Action completed. The in-app alert was saved, but Expo did not accept a push for this customer device.':'Action completed successfully.');await load(true);}
     catch(e:any){setError(e?.message||'Action failed. Please refresh and try again.');}
     finally{setBusy(false);}
   };
   const rpc=async(name:string,args:Record<string,any>)=>{const {error}=await supabase!.rpc(name,args);if(error)throw error;};
+  const notifyCustomer=async(userId:string,title:string,body:string,eventType:string,recordId:string,route:string)=>{
+    const {data,error}=await supabase!.functions.invoke('send-customer-push',{body:{user_id:userId,title,body,event_type:eventType,related_record_id:recordId,route}});
+    if(error){console.warn('Customer push notification failed:',error.message);return false;}
+    return Number(data?.sent||0)>0;
+  };
   const note=(id:string)=>notes[id]||'';
   const updateNote=(id:string,value:string)=>setNotes(v=>({...v,[id]:value}));
   const updateRate=(id:string,key:'rate'|'amount'|'reference',value:string)=>setRates(v=>({...v,[id]:{...v[id],[key]:value}}));
@@ -89,12 +94,31 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
     const {data:auth}=await supabase!.auth.getUser();
     const {error}=await supabase!.from('kyc_applications').update({status:decision,reviewed_by:auth.user?.id,reviewed_at:new Date().toISOString(),admin_notes:note(r.id)||null}).eq('id',r.id);
     if(error)throw error;
+    return notifyCustomer(r.user_id,decision==='approved'?'Identity verified':'KYC review update',decision==='approved'?'Your Flash Remit identity verification has been approved. Wallet services are now available.':'Your identity verification was not approved. Open Flash Remit to review the admin note.','kyc_status',r.id,'/kyc');
   });
-  const reviewDeposit=(r:Row,decision:string)=>act(()=>rpc('admin_review_deposit',{p_deposit_id:r.id,p_decision:decision,p_notes:note(r.id)||null,p_confirmed_funds:decision==='approved'&&confirm[r.id]===true}));
-  const processRemit=(r:Row,action:string)=>act(()=>rpc('admin_process_remittance',{p_request_id:r.id,p_action:action,p_fee_aed:Number(r.fee_aed||0),p_exchange_rate:Number(rates[r.id]?.rate||r.exchange_rate||0)||null,p_recipient_amount:Number(rates[r.id]?.amount||r.recipient_amount||0)||null,p_remittance_reference:rates[r.id]?.reference||r.remittance_reference||null,p_notes:note(r.id)||null}));
-  const reviewCancel=(r:Row,decision:string)=>act(()=>rpc('admin_review_remittance_cancellation',{p_cancellation_id:r.id,p_decision:decision,p_notes:note(r.id)||null,p_confirm_payout_not_sent:confirm[r.id]===true}));
-  const reviewRefund=(r:Row,decision:string)=>act(()=>rpc('admin_process_refund',{p_refund_request_id:r.id,p_decision:decision,p_notes:note(r.id)||null}));
-  const reviewWithdrawal=(r:Row,action:string)=>act(()=>rpc('admin_process_customer_withdrawal',{p_request_id:r.id,p_action:action,p_notes:note(r.id)||null,p_payment_reference:rates[r.id]?.reference||null}));
+  const reviewDeposit=(r:Row,decision:string)=>act(async()=>{
+    await rpc('admin_review_deposit',{p_deposit_id:r.id,p_decision:decision,p_notes:note(r.id)||null,p_confirmed_funds:decision==='approved'&&confirm[r.id]===true});
+    return notifyCustomer(r.user_id,decision==='approved'?'Deposit credited':'Deposit request update',decision==='approved'?'Your deposit has been verified and credited to your AED wallet.':decision==='rejected'?'Your deposit request was rejected. Open Flash Remit for details.':'Your deposit request is now under review.','deposit_status',r.id,'/wallet');
+  });
+  const processRemit=(r:Row,action:string)=>act(async()=>{
+    await rpc('admin_process_remittance',{p_request_id:r.id,p_action:action,p_fee_aed:Number(r.fee_aed||0),p_exchange_rate:Number(rates[r.id]?.rate||r.exchange_rate||0)||null,p_recipient_amount:Number(rates[r.id]?.amount||r.recipient_amount||0)||null,p_remittance_reference:rates[r.id]?.reference||r.remittance_reference||null,p_notes:note(r.id)||null});
+    const messages:Record<string,[string,string]>={process:['Transfer processing','Your international transfer is now being processed.'],reject:['Transfer rejected','Your transfer request was rejected and the eligible refund is being processed.'],complete:['Transfer completed','Your beneficiary payout has been marked completed.'],fail:['Transfer payout update','Your transfer payout could not be completed. Open Flash Remit for the latest details.'],refund:['Transfer refunded','Your transfer refund has been processed to your Flash Remit wallet.']};
+    const [title,body]=messages[action]||['Transfer status updated','Your international transfer status has been updated.'];
+    return notifyCustomer(r.user_id,title,body,'remittance_status',r.id,'/activity');
+  });
+  const reviewCancel=(r:Row,decision:string)=>act(async()=>{
+    await rpc('admin_review_remittance_cancellation',{p_cancellation_id:r.id,p_decision:decision,p_notes:note(r.id)||null,p_confirm_payout_not_sent:confirm[r.id]===true});
+    return notifyCustomer(r.user_id,'Transfer cancellation update',decision==='approved'?'Your cancellation request was approved and the refund process has started.':'Your cancellation request was not approved. Open Flash Remit for details.','remittance_cancellation',r.id,'/activity');
+  });
+  const reviewRefund=(r:Row,decision:string)=>act(async()=>{
+    await rpc('admin_process_refund',{p_refund_request_id:r.id,p_decision:decision,p_notes:note(r.id)||null});
+    return notifyCustomer(r.user_id,'Refund request update',decision==='approved'?'Your refund request has been approved.':'Your refund request was not approved. Open Flash Remit for details.','refund_status',r.id,'/activity');
+  });
+  const reviewWithdrawal=(r:Row,action:string)=>act(async()=>{
+    await rpc('admin_process_customer_withdrawal',{p_request_id:r.id,p_action:action,p_notes:note(r.id)||null,p_payment_reference:rates[r.id]?.reference||null});
+    const text=action==='paid'?'Your withdrawal has been marked as paid.':action==='approve'?'Your withdrawal request has been approved.':'Your withdrawal request was rejected.';
+    return notifyCustomer(r.user_id,'Withdrawal update',text,'withdrawal_status',r.id,'/wallet');
+  });
   const reviewBuyAed=(r:Row,action:string)=>act(()=>rpc('admin_process_buy_aed_order',{p_order_id:r.id,p_action:action,p_notes:note(r.id)||null}));
   const updateTicket=(r:Row,status:string)=>act(async()=>{
     const {data:auth}=await supabase!.auth.getUser();
