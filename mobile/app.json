@@ -2,14 +2,14 @@
   "expo": {
     "name": "Flash Remit",
     "slug": "flashremit-dxb",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "scheme": "flashremit",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#061638",
     "android": {
       "package": "ae.flashremit.customer",
-      "versionCode": 2
+      "versionCode": 3
     },
     "ios": {
       "bundleIdentifier": "ae.flashremit.customer"
