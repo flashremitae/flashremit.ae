@@ -71,17 +71,36 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
   },[]);
   useEffect(()=>{void load();},[load]);
 
-  const act=async(fn:()=>Promise<void|boolean>)=>{
+  const act=async(fn:()=>Promise<void|boolean|{pushAccepted:boolean;pushMessage?:string}>)=>{
     setBusy(true);setError('');setMessage('');
-    try{const pushAccepted=await fn();setMessage(pushAccepted===false?'Action completed, but a push notification was not accepted for this customer device. Check the in-app notification inbox.':'Action completed successfully.');await load(true);}
-    catch(e:any){setError(e?.message||'Action failed. Please refresh and try again.');}
+    try{
+      const result=await fn();
+      const pushAccepted=typeof result==='object'&&result!==null?result.pushAccepted:result;
+      const pushMessage=typeof result==='object'&&result!==null?result.pushMessage:'';
+      setMessage(pushAccepted===false?(pushMessage||'Action completed, but the push notification was not accepted. The in-app notification remains available.'):'Action completed successfully.');
+      await load(true);
+    }catch(e:any){setError(e?.message||'Action failed. Please refresh and try again.');}
     finally{setBusy(false);}
   };
   const rpc=async(name:string,args:Record<string,any>)=>{const {error}=await supabase!.rpc(name,args);if(error)throw error;};
-  const notifyCustomer=async(userId:string,title:string,body:string,eventType:string,recordId:string,route:string)=>{
+  const notifyCustomer=async(userId:string,title:string,body:string,eventType:string,recordId:string,route:string):Promise<{pushAccepted:boolean;pushMessage?:string}>=>{
     const {data,error}=await supabase!.functions.invoke('send-customer-push',{body:{user_id:userId,title,body,event_type:eventType,related_record_id:recordId,route}});
-    if(error){console.warn('Customer push notification failed:',error.message);return false;}
-    return Number(data?.sent||0)>0;
+    if(error){
+      let detail=error.message||'Push service request failed.';
+      const context=(error as any).context;
+      if(context&&typeof context.json==='function'){
+        const payload=await context.json().catch(()=>null);
+        detail=payload?.message||payload?.error||detail;
+      }
+      console.warn('Customer push notification failed:',detail);
+      return {pushAccepted:false,pushMessage:`Action completed. Push service error: ${String(detail).slice(0,220)}. Check the in-app notification inbox.`};
+    }
+    const sent=Number(data?.sent||0);
+    if(sent>0)return {pushAccepted:true};
+    const reasons=Array.isArray(data?.errors)?data.errors.map((item:any)=>[item.code,item.message].filter(Boolean).join(': ')).join(' · '):'';
+    const detail=data?.reason||reasons||'Expo did not accept a push message.';
+    console.warn('Expo did not accept customer push:',data);
+    return {pushAccepted:false,pushMessage:`Action completed. Push not accepted: ${String(detail).slice(0,240)}. Check the in-app notification inbox.`};
   };
   const note=(id:string)=>notes[id]||'';
   const updateNote=(id:string,value:string)=>setNotes(v=>({...v,[id]:value}));
