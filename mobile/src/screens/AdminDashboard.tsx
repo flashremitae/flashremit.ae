@@ -72,7 +72,7 @@ export default function AdminDashboard({email,role,onSignOut}:{email:string;role
 
   const act=async(fn:()=>Promise<void|boolean>)=>{
     setBusy(true);setError('');setMessage('');
-    try{const pushAccepted=await fn();setMessage(pushAccepted===false?'Action completed. The in-app alert was saved, but Expo did not accept a push for this customer device.':'Action completed successfully.');await load(true);}
+    try{const pushAccepted=await fn();setMessage(pushAccepted===false?'Action completed, but a push notification was not accepted for this customer device. Check the in-app notification inbox.':'Action completed successfully.');await load(true);}
     catch(e:any){setError(e?.message||'Action failed. Please refresh and try again.');}
     finally{setBusy(false);}
   };
