@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { supabase, supabaseConfigPresent } from './lib/supabase';
 import CustomerDashboard from './components/CustomerDashboard';
+import AdminDashboard from './components/AdminDashboard';
 import { createRoot } from 'react-dom/client';
 import { ArrowDownUp, ArrowRight, ArrowUpRight, BadgeCheck, Banknote, ChevronDown, CircleHelp, Globe2, LockKeyhole, Menu, ShieldCheck, Smartphone, Wallet, X, Zap } from 'lucide-react';
 import './style.css';
@@ -79,6 +80,8 @@ function App() {
   const [authMessage, setAuthMessage] = useState('');
   const [authError, setAuthError] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
+  const [currentRole, setCurrentRole] = useState(null);
+  const [roleLoading, setRoleLoading] = useState(false);
 
   useEffect(() => {
     const syncPath = () => setAuthMode(window.location.pathname === '/register' ? 'signup' : window.location.pathname === '/login' ? 'login' : null);
@@ -170,6 +173,23 @@ function App() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!supabase || !currentUser?.id) {
+      setCurrentRole(null);
+      setRoleLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setRoleLoading(true);
+    supabase.from('user_roles').select('role').eq('user_id', currentUser.id).maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        setCurrentRole(error ? null : (data?.role || null));
+        setRoleLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [currentUser?.id]);
+
   function openAuth(mode) {
     window.history.pushState({}, '', mode === 'signup' ? '/register' : '/login');
     setAuthMode(mode);
@@ -238,7 +258,13 @@ function App() {
     ['Can I transfer between Flash Remit wallets?', "Eligible verified customers can transfer AED between Flash Remit wallets using the recipient's registered mobile number and a secure wallet passcode."]
   ];
 
-  if (currentUser) return <CustomerDashboard user={currentUser} onSignOut={signOut}/>;
+  if (currentUser) {
+    if (roleLoading) return <div className="fr-loading">Checking account permissions…</div>;
+    if (['super_admin','admin','operations','finance'].includes(currentRole)) {
+      return <AdminDashboard user={currentUser} role={currentRole} onSignOut={signOut}/>;
+    }
+    return <CustomerDashboard user={currentUser} onSignOut={signOut}/>;
+  }
 
   if (authMode) {
     return <div className="auth-shell">
