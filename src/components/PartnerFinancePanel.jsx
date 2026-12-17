@@ -232,8 +232,7 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
       </div>}
      </>}
      {['recorded','under_review','short_paid','overpaid'].includes(selectedBatchRow.status)&&<>
-      <h4>Record / update bank receipt</h4>
-      <p className="fr-muted">Enter the cumulative amount received for this batch, not only the latest instalment. For short-paid or overpaid batches this reopens the batch for a fresh independent review.</p>
+      {role==='super_admin'&&<><h4>Record / update bank receipt</h4><p className="fr-muted">Enter the cumulative amount received for this batch, not only the latest instalment. For short-paid or overpaid batches this reopens the batch for a fresh independent review.</p></>}
       {role==='super_admin'&&<div className="fr-form-grid">
        {field('Cumulative bank receipt (AED)',bankForm.amount,v=>setBankForm(x=>({...x,amount:v})),{type:'number',min:'0',step:'0.01'})}
        {field('Bank transaction reference',bankForm.reference,v=>setBankForm(x=>({...x,reference:v})))}
