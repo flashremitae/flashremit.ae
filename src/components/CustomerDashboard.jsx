@@ -358,7 +358,7 @@ export default function CustomerDashboard({ user, onSignOut }) {
               <div className="fr-invoice-details-head"><div><b>Full transfer details</b><small>{r.transaction_environment==='test'?'TEST MODE · No real money moved':'Transaction receipt'}</small></div><button type="button" className="fr-primary fr-invoice-download" onClick={()=>downloadTransferInvoice(r)}>Download PDF invoice</button></div>
               <div className="fr-invoice-grid">
                 <div><span>Reference</span><b>{r.remittance_reference||r.id}</b></div>
-                <div><span>Transfer date &amp; time (UAE)</span><b>{dateText(r.created_at)}</b></div>
+                <div><span>Transfer date &amp; time (UAE)</span><b>{new Intl.DateTimeFormat('en-AE',{timeZone:'Asia/Dubai',dateStyle:'medium',timeStyle:'short'}).format(new Date(r.created_at))+' GST'}</b></div>
                 <div><span>Sender home country / nationality</span><b>{r.sender_nationality_snapshot||'Not recorded'}</b></div>
                 <div><span>Destination country</span><b>{r.country_name_snapshot||'Not recorded'}</b></div>
                 <div><span>Beneficiary</span><b>{r.recipient_name_snapshot||'Not recorded'}</b></div>
