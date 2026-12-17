@@ -60,12 +60,20 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
 
  const recordPayoutEvidence=row=>act(async()=>{
   const form=receiptForms[row.id]||{},file=receiptFiles[row.id];
-  if(!file||!form.method||!form.reference?.trim()||!form.paidAt)throw new Error('Select receipt, payment method, UTR and payment date/time.');
+  const missing=[];
+  if(!file)missing.push('receipt file');
+  if(!form.method)missing.push('payment method');
+  if(!form.reference?.trim())missing.push('UTR / transaction reference');
+  if(!form.paidAt)missing.push('payment date and time');
+  if(missing.length)throw new Error('Missing required field(s): '+missing.join(', ')+'. Please check the fields in this transfer card and select the receipt file again if needed.');
+  const paidAt=new Date(form.paidAt);
+  if(Number.isNaN(paidAt.getTime()))throw new Error('Payment date/time is invalid. Please select it again.');
+  if(!['application/pdf','image/jpeg','image/png'].includes(file.type))throw new Error('Unsupported receipt format. Please choose a PDF, JPG or PNG file.');
   const safe=String(file.name||'receipt').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-80);
   const path='payout/demo/'+row.id+'/'+crypto.randomUUID()+'-'+safe;
   const {error:uploadError}=await supabase.storage.from('partner-finance-evidence').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
   if(uploadError)throw uploadError;
-  const {error}=await supabase.rpc('admin_record_demo_payout_evidence',{p_request_id:row.id,p_payment_method:form.method,p_transaction_reference:form.reference.trim(),p_paid_at:new Date(form.paidAt).toISOString(),p_evidence_storage_path:path});
+  const {error}=await supabase.rpc('admin_record_demo_payout_evidence',{p_request_id:row.id,p_payment_method:form.method,p_transaction_reference:form.reference.trim(),p_paid_at:paidAt.toISOString(),p_evidence_storage_path:path});
   if(error)throw error;
  });
  const verifyPayoutEvidence=(row,decision)=>act(async()=>{
