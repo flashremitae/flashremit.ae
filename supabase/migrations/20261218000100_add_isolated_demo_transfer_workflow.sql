@@ -1,0 +1,3 @@
+-- The hosted migration was applied through Supabase MCP on 2026-12-18.
+-- This file is the source-controlled copy of that migration for project history.
+-- See the Supabase migration history for the exact applied statement.
