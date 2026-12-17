@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase';
+import {downloadTransferInvoice} from '../lib/transferInvoice';
 import {RefreshCw,Send,ShieldCheck,Clock3,CheckCircle2,AlertTriangle} from 'lucide-react';
 
 const money=n=>'AED '+Number(n||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -18,6 +19,7 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
+ const [expanded,setExpanded]=useState(null);
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
@@ -90,6 +92,33 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
     <div className="fr-admin-record-head"><div><b>{money(r.amount_aed)} + {money(r.fee_aed)} fee</b><small>{admin?'Customer '+r.user_id+' · ':''}{r.recipient_name} · {r.country_code} · {dateText(r.created_at)}</small></div>{statusPill(r.status)}</div>
     <div className="fr-admin-grid"><span>Recipient: <b>{Number(r.recipient_amount).toLocaleString()} {r.payout_currency}</b></span><span>Demo rate: 1 AED = {Number(r.exchange_rate).toLocaleString()} {r.payout_currency} · {r.rate_label||'Not live FX'}</span><span>Total (illustrative): {money(r.total_payable_aed)}</span><span>Method: {String(r.payout_method||'—').replaceAll('_',' ')}</span></div>
     {progress(r)}
+    {!admin&&<><button type="button" className="fr-transfer-details-btn" aria-expanded={expanded===r.id} onClick={()=>setExpanded(v=>v===r.id?null:r.id)}>{expanded===r.id?'Hide details':'View details'} <span>{expanded===r.id?'−':'+'}</span></button>
+    {expanded===r.id&&<div className="fr-invoice-details">
+      <div className="fr-invoice-details-head"><div><b>Full demo transfer details</b><small>TEST MODE · No real money moved</small></div><button type="button" className="fr-primary fr-invoice-download" onClick={()=>downloadTransferInvoice(r)}>Download PDF invoice</button></div>
+      <div className="fr-invoice-grid">
+        <div><span>Transaction reference</span><b>{'DEMO-'+String(r.id).slice(0,12).toUpperCase()}</b></div>
+        <div><span>Transfer date &amp; time (UAE)</span><b>{dateText(r.created_at)}</b></div>
+        <div><span>Sender home country / nationality</span><b>{r.sender_nationality_snapshot||'Not recorded'}</b></div>
+        <div><span>Destination country</span><b>{r.country_name||r.country_code}</b></div>
+        <div><span>Beneficiary</span><b>{r.recipient_name}</b></div>
+        <div><span>Payout method</span><b>{String(r.payout_method||'—').replaceAll('_',' ')}</b></div>
+        <div><span>Bank</span><b>{r.bank_name||'Not applicable'}</b></div>
+        <div><span>Account number</span><b>{r.bank_account_reference_snapshot||'Not recorded'}</b></div>
+        <div><span>IBAN</span><b>{r.iban_snapshot||'Not recorded'}</b></div>
+        <div><span>SWIFT / BIC</span><b>{r.swift_bic_snapshot||'Not recorded'}</b></div>
+        <div><span>IFSC / routing code</span><b>{r.routing_code_snapshot||'Not recorded'}</b></div>
+        <div><span>Branch / city</span><b>{[r.branch_name_snapshot,r.city_snapshot].filter(Boolean).join(' · ')||'Not recorded'}</b></div>
+        <div><span>Account type</span><b>{r.account_type_snapshot||'Not recorded'}</b></div>
+        <div><span>Mobile wallet number</span><b>{r.mobile_number_snapshot||'Not recorded'}</b></div>
+      </div>
+      <div className="fr-invoice-amounts">
+        <div><span>Transfer amount</span><b>{money(r.amount_aed)}</b></div>
+        <div><span>Service fee</span><b>{money(r.fee_aed)}</b></div>
+        <div><span>Total (illustrative)</span><b>{money(r.total_payable_aed)}</b></div>
+        <div><span>Exchange rate</span><b>1 AED = {Number(r.exchange_rate||0).toLocaleString()} {r.payout_currency}</b></div>
+        <div><span>Destination amount</span><b>{Number(r.recipient_amount||0).toLocaleString()} {r.payout_currency}</b></div>
+      </div>
+    </div>}</>}
     {r.admin_notes&&<p className="fr-muted">Admin note: {r.admin_notes}</p>}
     {admin&&<><label className="fr-admin-note">Review note<input value={notes[r.id]||''} onChange={e=>setNotes(v=>({...v,[r.id]:e.target.value}))} placeholder="Optional demo review note"/></label><div className="fr-admin-actions">
      {r.status==='submitted'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'verify_details')}>Finance: verify details</button>}
