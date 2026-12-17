@@ -12,6 +12,7 @@ export default function PartnerFinancePanel({requests=[]}){
  const [payouts,setPayouts]=useState([]);
  const [batches,setBatches]=useState([]);
  const [allocations,setAllocations]=useState([]);
+ const [auditEvents,setAuditEvents]=useState([]);
  const [selectedBatch,setSelectedBatch]=useState('');
  const [selectedPayout,setSelectedPayout]=useState('');
  const [loading,setLoading]=useState(true);
@@ -28,15 +29,17 @@ export default function PartnerFinancePanel({requests=[]}){
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
-  const [p,b]=await Promise.all([
+  const [p,b,a]=await Promise.all([
    supabase.rpc('admin_list_partner_payout_attempts',{p_status:null}),
-   supabase.rpc('admin_list_partner_settlement_batches',{p_status:null})
+   supabase.rpc('admin_list_partner_settlement_batches',{p_status:null}),
+   supabase.rpc('admin_list_partner_finance_audit_events',{p_limit:100})
   ]);
   if(p.error)setError(p.error.message);else setPayouts(p.data||[]);
   if(b.error)setError(v=>v||b.error.message);else{
    setBatches(b.data||[]);
    if(!selectedBatch&&b.data?.length)setSelectedBatch(b.data[0].id);
   }
+  if(a.error)setError(v=>v||a.error.message);else setAuditEvents(a.data||[]);
   setLoading(false);
  },[selectedBatch]);
  useEffect(()=>{load()},[load]);
@@ -204,6 +207,15 @@ export default function PartnerFinancePanel({requests=[]}){
      {selectedBatchRow.verified_by&&<p className="fr-muted">Verified by {selectedBatchRow.verified_by} at {dt(selectedBatchRow.verified_at)}. {selectedBatchRow.verification_notes||''}</p>}
     </>}
    </div>:<p className="fr-empty">No partner settlement batches created.</p>}
+  </div>
+  <div className="fr-panel">
+   <h3 className="fr-panel-title"><ShieldCheck size={18}/> Finance audit trail</h3>
+   <p className="fr-muted">Latest 100 finance events. Records include the acting account, event type, affected record and supporting metadata.</p>
+   {loading?<p className="fr-muted">Loading audit events…</p>:auditEvents.length?auditEvents.map(event=><div className="fr-admin-record" key={event.id}>
+    <div className="fr-admin-record-head"><div><b>{String(event.event_type||'finance event').replaceAll('_',' ')}</b><small>{dt(event.created_at)} · Actor {event.actor_id}</small></div><span>{event.object_type}</span></div>
+    <div className="fr-admin-grid"><span>Record ID: {event.object_id}</span><span>Event ID: {event.id}</span></div>
+    <pre className="fr-muted" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere',fontSize:12}}>{JSON.stringify(event.details||{},null,2)}</pre>
+   </div>):<p className="fr-empty">No finance audit events recorded yet.</p>}
   </div>
  </section>;
 }
