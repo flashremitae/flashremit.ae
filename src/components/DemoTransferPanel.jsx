@@ -87,6 +87,8 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
 
  return <section className="fr-demo-panel">
   <div className="fr-page-intro"><h2>{admin?'Customer demo submissions':'Try a Flash Remit transfer'}</h2><p>{admin?'Review demo requests using the separate Finance and Super Admin workflow.':'Submit a simulated transfer using your saved beneficiary and view every status update.'}</p></div>
+  {error&&<div className="fr-alert" role="alert" style={{background:'#fff0f0',borderColor:'#e8a2a2',color:'#8a2020',marginBottom:12}}><AlertTriangle size={18}/><b>Action failed</b><span>{error}</span></div>}
+  {message&&<div className="fr-alert" role="status" style={{background:'#effaf2',borderColor:'#9bd3a8',color:'#185b2b',marginBottom:12}}><CheckCircle2 size={18}/><span>{message}</span></div>}
   <div className="fr-alert" style={{background:'#fff7df',borderColor:'#f0d58a',color:'#755300'}}><AlertTriangle size={18}/> <b>DEMO / TEST ONLY — NO REAL MONEY</b><span> This workflow does not debit wallets, send funds, create payout instructions or settle partner balances.</span></div>
   {!admin&&<div className="fr-panel fr-form-panel">
    <form className="fr-form-grid" onSubmit={submit}>
