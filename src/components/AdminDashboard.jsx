@@ -15,18 +15,20 @@ export default function AdminDashboard({user,role,onSignOut}){
  const [fetchingReferenceRate,setFetchingReferenceRate]=useState(false);
  const load=useCallback(async()=>{
   setLoading(true);setError('');
-  const tables=['kyc_applications','deposit_requests','remittance_requests','remittance_cancellation_requests','refund_requests','customer_withdrawal_requests','buy_aed_orders','buy_aed_settings','remittance_rate_cards','profiles','support_tickets','admin_notifications','remittance_reward_promotion'];
+  const tables=role==='super_admin'?['kyc_applications','deposit_requests','remittance_requests','remittance_cancellation_requests','refund_requests','customer_withdrawal_requests','buy_aed_orders','buy_aed_settings','remittance_rate_cards','profiles','support_tickets','admin_notifications','remittance_reward_promotion']:[];
   const result=await Promise.all(tables.map(async t=>[t,await supabase.from(t).select('*').order(['remittance_reward_promotion','buy_aed_settings'].includes(t)?'updated_at':'created_at',{ascending:false}).limit(t==='profiles'?1000:100)]));
   const next={};for(const [t,r] of result){if(r.error){next[t]=[];setError(v=>v||t+': '+r.error.message)}else next[t]=r.data||[]}
   setRows(next);
-  const [poolResult,ledgerResult,withdrawalResult]=await Promise.all([supabase.rpc('admin_get_remittance_pool_balances'),supabase.from('remittance_funds_ledger').select('*').order('created_at',{ascending:false}).limit(50),supabase.from('company_pool_withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
-  if(poolResult.error)setError(v=>v||'Company Treasury: '+poolResult.error.message);else if(poolResult.data?.[0])setTreasury(poolResult.data[0]);
-  if(ledgerResult.error)setError(v=>v||'Treasury ledger: '+ledgerResult.error.message);else setLedger(ledgerResult.data||[]);
-  if(withdrawalResult.error)setError(v=>v||'Company withdrawals: '+withdrawalResult.error.message);else setPoolWithdrawals(withdrawalResult.data||[]);
+  if(role==='super_admin'){
+   const [poolResult,ledgerResult,withdrawalResult]=await Promise.all([supabase.rpc('admin_get_remittance_pool_balances'),supabase.from('remittance_funds_ledger').select('*').order('created_at',{ascending:false}).limit(50),supabase.from('company_pool_withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
+   if(poolResult.error)setError(v=>v||'Company Treasury: '+poolResult.error.message);else if(poolResult.data?.[0])setTreasury(poolResult.data[0]);
+   if(ledgerResult.error)setError(v=>v||'Treasury ledger: '+ledgerResult.error.message);else setLedger(ledgerResult.data||[]);
+   if(withdrawalResult.error)setError(v=>v||'Company withdrawals: '+withdrawalResult.error.message);else setPoolWithdrawals(withdrawalResult.data||[]);
+  }
   const p=next.remittance_reward_promotion?.[0];if(p)setPromotion({enabled:p.enabled,expires_on:p.expires_at?new Date(p.expires_at).toISOString().slice(0,10):''});
   const b=next.buy_aed_settings?.[0];if(b)setBuyAedConfig({enabled:b.is_enabled,rate:String(b.inr_per_aed||''),instructions:b.payment_instructions||''});
   setLoading(false);
- },[]);
+ },[role]);
  useEffect(()=>{load()},[load]);
  const act=async fn=>{setBusy(true);setError('');setMessage('');try{await fn();setMessage('Action completed.');await load()}catch(e){setError(e.message||'Action failed.')}finally{setBusy(false)}};
  const rpc=async(name,args)=>{const {error}=await supabase.rpc(name,args);if(error)throw error};
