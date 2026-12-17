@@ -24,6 +24,12 @@ module.exports = ({ config }) => {
   return {
     ...config,
     name: isAdmin ? 'Flash Remit Admin' : 'Flash Remit',
+    icon: './assets/flash-remit-icon.png',
+    splash: {
+      image: './assets/flash-remit-icon.png',
+      resizeMode: 'contain',
+      backgroundColor: '#051630',
+    },
     android: {
       ...config.android,
       package: packageName,
