@@ -396,3 +396,13 @@
   box-shadow:0 0 0 4px #fee2e2;
 }
 .fr-remit-progress.is-stopped .fr-remit-stage.is-current b{color:#b91c1c}
+
+
+/* Isolated demo transfer workflow */
+.fr-demo-panel{display:flex;flex-direction:column;gap:16px}
+.fr-demo-panel .fr-alert{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:13px 16px;border:1px solid #f0d58a;border-radius:12px}
+.fr-demo-steps{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.fr-demo-steps span{display:flex;align-items:center;gap:6px;color:#64748b;font-size:12px}
+.fr-demo-steps span i{display:inline-flex;width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#e8edf5;font-style:normal;font-weight:700}
+.fr-demo-steps span.is-done{color:#087a55;font-weight:700}
+.fr-demo-steps span.is-done i{background:#d9f4e8;color:#087a55}
