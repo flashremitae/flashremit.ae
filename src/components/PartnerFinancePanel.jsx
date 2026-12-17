@@ -8,8 +8,10 @@ const dt=d=>d?new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'
 const status=s=><span className={'fr-status fr-status-'+String(s||'pending').toLowerCase().replaceAll('_','-')}>{String(s||'pending').replaceAll('_',' ')}</span>;
 const cleanName=name=>String(name||'evidence').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-90);
 
-export default function PartnerFinancePanel({requests=[]}){
+export default function PartnerFinancePanel({requests=[],role='finance'}){
  const [payouts,setPayouts]=useState([]);
+ const [instructions,setInstructions]=useState([]);
+ const [instructionForm,setInstructionForm]=useState({requestId:'',partner:''});
  const [batches,setBatches]=useState([]);
  const [allocations,setAllocations]=useState([]);
  const [auditEvents,setAuditEvents]=useState([]);
@@ -29,10 +31,11 @@ export default function PartnerFinancePanel({requests=[]}){
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
-  const [p,b,a]=await Promise.all([
+  const [p,b,a,i]=await Promise.all([
    supabase.rpc('admin_list_partner_payout_attempts',{p_status:null}),
    supabase.rpc('admin_list_partner_settlement_batches',{p_status:null}),
-   supabase.rpc('admin_list_partner_finance_audit_events',{p_limit:100})
+   supabase.rpc('admin_list_partner_finance_audit_events',{p_limit:100}),
+   supabase.rpc('admin_list_remittance_payout_instructions',{p_status:null})
   ]);
   if(p.error)setError(p.error.message);else setPayouts(p.data||[]);
   if(b.error)setError(v=>v||b.error.message);else{
@@ -40,6 +43,7 @@ export default function PartnerFinancePanel({requests=[]}){
    if(!selectedBatch&&b.data?.length)setSelectedBatch(b.data[0].id);
   }
   if(a.error)setError(v=>v||a.error.message);else setAuditEvents(a.data||[]);
+  if(i.error)setError(v=>v||i.error.message);else setInstructions(i.data||[]);
   setLoading(false);
  },[selectedBatch]);
  useEffect(()=>{load()},[load]);
@@ -54,6 +58,7 @@ export default function PartnerFinancePanel({requests=[]}){
 
  const processingRequests=useMemo(()=>requests.filter(r=>r.status==='processing'),[requests]);
  const verifiedPayouts=useMemo(()=>payouts.filter(p=>p.status==='verified_paid'),[payouts]);
+ const approvedInstructions=useMemo(()=>instructions.filter(i=>i.status==='approved'),[instructions]);
  const selectedBatchRow=batches.find(b=>b.id===selectedBatch);
 
  const uploadEvidence=async(file,path)=>{
@@ -68,8 +73,18 @@ export default function PartnerFinancePanel({requests=[]}){
   catch(e){setError(e?.message||'Finance action failed.')}
   finally{setBusy(false)}
  };
+ const prepareInstruction=()=>perform(async()=>{
+  if(!instructionForm.requestId||!instructionForm.partner.trim())throw new Error('Choose a processing remittance and enter the payout partner.');
+  const {error}=await supabase.rpc('prepare_remittance_payout_instruction',{p_remittance_request_id:instructionForm.requestId,p_partner_name:instructionForm.partner.trim()});
+  if(error)throw error;
+  setInstructionForm({requestId:'',partner:''});
+ });
+ const verifyInstruction=(id,decision)=>perform(async()=>{
+  const {error}=await supabase.rpc('verify_remittance_payout_instruction',{p_instruction_id:id,p_decision:decision,p_notes:null});
+  if(error)throw error;
+ });
  const recordPayout=()=>perform(async()=>{
-  if(!payoutForm.requestId||!payoutForm.partner.trim()||!payoutForm.reference.trim())throw new Error('Choose a processing remittance and enter the partner and partner reference.');
+  if(!payoutForm.requestId||!payoutForm.partner.trim()||!payoutForm.reference.trim())throw new Error('Choose a Finance-approved instruction and enter the partner transaction reference.');
   const fileName=cleanName(payoutFile?.name);
   const path='payout/'+payoutForm.requestId+'/'+crypto.randomUUID()+'-'+fileName;
   await uploadEvidence(payoutFile,path);
@@ -143,28 +158,47 @@ export default function PartnerFinancePanel({requests=[]}){
   <div className="fr-page-intro"><h2>Partner payout & settlement</h2><p>Record beneficiary payouts, verify evidence independently, allocate partner statements and reconcile actual bank receipts. Beneficiary payout and partner cash settlement are separate events.</p></div>
   <div className="fr-callout"><ShieldCheck/><div><b>Financial control boundary</b><p>A payout marked verified does not mean Flash Remit has received partner cash. Only a separately verified statement-to-bank reconciliation can mark a batch settled. Upload evidence to the private finance bucket.</p></div></div>
   {message&&<div className="fr-alert fr-alert-ok">{message}</div>}{error&&<div className="fr-alert fr-alert-error">{error}</div>}
-  <div className="fr-panel fr-form-panel">
-   <h3 className="fr-panel-title"><FileCheck2 size={18}/> Record partner payout report</h3>
-   <p className="fr-muted">Only processing remittances can be recorded. Evidence is mandatory. Finance or Super Admin must verify it using a different account.</p>
+  {role==='super_admin'&&<div className="fr-panel fr-form-panel">
+   <h3 className="fr-panel-title"><FileCheck2 size={18}/> Prepare beneficiary payout for Finance review</h3>
+   <p className="fr-muted">This snapshots the beneficiary name, bank/account or mobile-wallet details, payout method, currency and amount from the selected processing remittance. Finance must approve this exact snapshot before money is sent.</p>
    <div className="fr-form-grid">
-    <label className="fr-admin-note">Processing remittance<select value={payoutForm.requestId} onChange={e=>{const r=processingRequests.find(x=>x.id===e.target.value);setPayoutForm(v=>({...v,requestId:e.target.value,currency:r?.payout_currency||'',amount:String(r?.recipient_amount||'')}))}}><option value="">Select remittance</option>{processingRequests.map(r=><option key={r.id} value={r.id}>{r.remittance_reference||r.id.slice(0,8)} · {fmt(r.total_payable_aed)} · {r.payout_currency} {Number(r.recipient_amount||0).toLocaleString()}</option>)}</select></label>
+    <label className="fr-admin-note">Processing remittance<select value={instructionForm.requestId} onChange={e=>setInstructionForm(v=>({...v,requestId:e.target.value}))}><option value="">Select remittance</option>{processingRequests.map(r=><option key={r.id} value={r.id}>{r.remittance_reference||r.id.slice(0,8)} · {fmt(r.total_payable_aed)} · {r.payout_currency} {Number(r.recipient_amount||0).toLocaleString()}</option>)}</select></label>
+    {field('Payout partner',instructionForm.partner,v=>setInstructionForm(x=>({...x,partner:v})),{placeholder:'Partner name'})}
+    <button className="fr-primary" disabled={busy||!instructionForm.requestId||!instructionForm.partner.trim()} onClick={prepareInstruction}>Prepare for Finance verification</button>
+   </div>
+  </div>}
+  <div className="fr-panel">
+   <h3 className="fr-panel-title">Beneficiary payout instructions</h3>
+   {loading?<p className="fr-muted">Loading payout instructions…</p>:instructions.length?instructions.map(i=><div className="fr-admin-record" key={i.id}>
+    <div className="fr-admin-record-head"><div><b>{i.recipient_name} · {i.partner_name}</b><small>Request {i.remittance_request_id} · {i.payout_currency} {Number(i.payout_amount).toLocaleString()} · {i.payout_method}</small></div>{status(i.status)}</div>
+    <div className="fr-admin-grid"><span>Country: {i.country_code}</span><span>Bank: {i.bank_name||'—'}</span><span>Account: {i.bank_account_reference||i.iban||i.mobile_number||'—'}</span><span>SWIFT / routing: {i.swift_bic||i.routing_code||'—'}</span><span>City / branch: {[i.city,i.branch_name].filter(Boolean).join(' / ')||'—'}</span><span>Prepared by: {i.prepared_by}</span><span>Finance verified by: {i.verified_by||'—'}</span></div>
+    {role==='finance'&&i.status==='pending_verification'&&<div className="fr-admin-actions">{action('Approve bank details and amount',()=>verifyInstruction(i.id,'approve'),'success')}{action('Reject payout instruction',()=>verifyInstruction(i.id,'reject'),'danger')}</div>}
+    {i.status==='approved'&&role==='super_admin'&&<p className="fr-muted">Finance approved this instruction. Super Admin may now send the payout and record the partner reference and evidence below.</p>}
+    {i.status==='verified_paid'&&<p className="fr-muted">Payout evidence independently verified by Finance on {dt(i.payout_verified_at)}.</p>}
+   </div>):<p className="fr-empty">No payout instructions prepared.</p>}
+  </div>
+  {role==='super_admin'&&<div className="fr-panel fr-form-panel">
+   <h3 className="fr-panel-title"><FileCheck2 size={18}/> Record payout after external payment</h3>
+   <p className="fr-muted">Select an instruction already approved by Finance. Only then can Super Admin record the actual partner transfer and upload evidence.</p>
+   <div className="fr-form-grid">
+    <label className="fr-admin-note">Finance-approved instruction<select value={payoutForm.requestId} onChange={e=>{const i=approvedInstructions.find(x=>x.remittance_request_id===e.target.value);setPayoutForm(v=>({...v,requestId:e.target.value,partner:i?.partner_name||'',currency:i?.payout_currency||'',amount:String(i?.payout_amount||'')}))}}><option value="">Select approved instruction</option>{approvedInstructions.map(i=><option key={i.id} value={i.remittance_request_id}>{i.recipient_name} · {i.partner_name} · {i.payout_currency} {Number(i.payout_amount).toLocaleString()}</option>)}</select></label>
     {field('Payout partner',payoutForm.partner,v=>setPayoutForm(x=>({...x,partner:v})),{placeholder:'Partner name'})}
     {field('Partner transaction reference',payoutForm.reference,v=>setPayoutForm(x=>({...x,reference:v})))}
     {field('Payout currency',payoutForm.currency,v=>setPayoutForm(x=>({...x,currency:v})),{placeholder:'INR / PKR'})}
     {field('Beneficiary payout amount',payoutForm.amount,v=>setPayoutForm(x=>({...x,amount:v})),{type:'number',min:'0.01',step:'0.01'})}
     {fileField('Payout evidence (required)',payoutFile,setPayoutFile)}
-    <button className="fr-primary" disabled={busy||!payoutForm.requestId||!payoutFile} onClick={recordPayout}><Upload size={16}/> Record payout report</button>
+    <button className="fr-primary" disabled={busy||!payoutForm.requestId||!payoutFile||!payoutForm.reference.trim()} onClick={recordPayout}><Upload size={16}/> Record completed partner payout</button>
    </div>
-  </div>
+  </div>}
   <div className="fr-panel">
    <h3 className="fr-panel-title">Payout attempts</h3>
    {loading?<p className="fr-muted">Loading payout records…</p>:payouts.length?payouts.map(p=><div className="fr-admin-record" key={p.id}>
     <div className="fr-admin-record-head"><div><b>{p.partner_name} · {p.partner_transaction_reference}</b><small>Request {p.remittance_request_id} · {Number(p.payout_amount||0).toLocaleString()} {p.payout_currency} · {dt(p.recorded_at)}</small></div>{status(p.status)}</div>
     <div className="fr-admin-grid"><span>Recorded by: {p.recorded_by}</span><span>Verified by: {p.verified_by||'—'}</span><span>Evidence: {p.evidence_storage_path}</span></div>
-    {p.status==='reported_paid'&&action('Verify payout evidence',()=>verifyPayout(p.id),'success')}
+    {role==='finance'&&p.status==='reported_paid'&&action('Verify payout evidence',()=>verifyPayout(p.id),'success')}
    </div>):<p className="fr-empty">No partner payout attempts recorded.</p>}
   </div>
-  <div className="fr-panel fr-form-panel">
+  {role==='super_admin'&&<div className="fr-panel fr-form-panel">
    <h3 className="fr-panel-title"><Banknote size={18}/> Create partner statement batch</h3>
    <p className="fr-muted">Upload the partner statement first. Enter bank receipt separately after the funds are visible in the company bank account.</p>
    <div className="fr-form-grid">
@@ -176,7 +210,7 @@ export default function PartnerFinancePanel({requests=[]}){
     {fileField('Partner statement evidence (required)',statementFile,setStatementFile)}
     <button className="fr-primary" disabled={busy||!statementFile} onClick={createBatch}><Upload size={16}/> Create statement batch</button>
    </div>
-  </div>
+  </div>}
   <div className="fr-panel">
    <h3 className="fr-panel-title">Settlement batches</h3>
    {loading?<p className="fr-muted">Loading batches…</p>:batches.length?<div className="fr-admin-record">
@@ -187,23 +221,23 @@ export default function PartnerFinancePanel({requests=[]}){
      <h4>Settlement allocations</h4>
      {allocations.length?allocations.map(a=><div className="fr-admin-grid" key={a.id}><span>{a.partner_transaction_reference}</span><span>{fmt(a.allocated_amount_aed)}</span></div>):<p className="fr-muted">No allocations yet.</p>}
      {['recorded','under_review'].includes(selectedBatchRow.status)&&<>
-      <div className="fr-form-grid">
+      {role==='super_admin'&&<div className="fr-form-grid">
        <label className="fr-admin-note">Verified payout to allocate<select value={selectedPayout} onChange={e=>setSelectedPayout(e.target.value)}><option value="">Select verified payout</option>{verifiedPayouts.filter(p=>p.partner_name.toLowerCase()===selectedBatchRow.partner_name.toLowerCase()).map(p=><option key={p.id} value={p.id}>{p.partner_transaction_reference} · {p.payout_currency} {Number(p.payout_amount).toLocaleString()}</option>)}</select></label>
        {field('Allocation amount (AED)',allocationAmount,setAllocationAmount,{type:'number',min:'0.01',step:'0.01'})}
        <button className="fr-primary" disabled={busy||!selectedPayout||Number(allocationAmount)<=0} onClick={allocate}><ArrowRightLeft size={16}/> Allocate verified payout</button>
-      </div>
+      </div>}
      </>}
      {['recorded','under_review','short_paid','overpaid'].includes(selectedBatchRow.status)&&<>
       <h4>Record / update bank receipt</h4>
       <p className="fr-muted">Enter the cumulative amount received for this batch, not only the latest instalment. For short-paid or overpaid batches this reopens the batch for a fresh independent review.</p>
-      <div className="fr-form-grid">
+      {role==='super_admin'&&<div className="fr-form-grid">
        {field('Cumulative bank receipt (AED)',bankForm.amount,v=>setBankForm(x=>({...x,amount:v})),{type:'number',min:'0',step:'0.01'})}
        {field('Bank transaction reference',bankForm.reference,v=>setBankForm(x=>({...x,reference:v})))}
        {fileField('Bank receipt evidence (required)',bankFile,setBankFile)}
        <button className="fr-primary" disabled={busy||!bankFile||!bankForm.reference.trim()||bankForm.amount===''} onClick={recordBankReceipt}><Upload size={16}/> Save bank receipt</button>
-      </div>
+      </div>}
      </>}
-     {['recorded','under_review'].includes(selectedBatchRow.status)&&action('Independently verify settlement',verifyBatch,'success')}
+     {role==='finance'&&['recorded','under_review'].includes(selectedBatchRow.status)&&action('Independently verify settlement',verifyBatch,'success')}
      {selectedBatchRow.verified_by&&<p className="fr-muted">Verified by {selectedBatchRow.verified_by} at {dt(selectedBatchRow.verified_at)}. {selectedBatchRow.verification_notes||''}</p>}
     </>}
    </div>:<p className="fr-empty">No partner settlement batches created.</p>}
