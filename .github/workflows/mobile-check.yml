@@ -22,25 +22,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Prepare and validate Firebase configuration
+      - name: Prepare and validate both Firebase configurations
         env:
           GOOGLE_SERVICES_CUSTOMER_JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_JSON }}
-          REQUIRE_FIREBASE_FILE: ${{ github.event_name == 'push' }}
+          GOOGLE_SERVICES_ADMIN_JSON: ${{ secrets.GOOGLE_SERVICES_ADMIN_JSON }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          REQUIRE_SECRETS: ${{ github.event_name == 'push' }}
         run: |
-          if [ -z "$GOOGLE_SERVICES_CUSTOMER_JSON" ]; then
-            if [ "$REQUIRE_FIREBASE_FILE" = "true" ]; then
-              echo "GOOGLE_SERVICES_CUSTOMER_JSON is missing from repository Actions secrets."
-              exit 1
-            fi
-            echo "Firebase secret is not available in this pull-request context; validating the app without the optional local file."
+          if [ "$REQUIRE_SECRETS" = "true" ]; then
+            test -n "$GOOGLE_SERVICES_CUSTOMER_JSON" || { echo "::error::Missing GOOGLE_SERVICES_CUSTOMER_JSON"; exit 1; }
+            test -n "$GOOGLE_SERVICES_ADMIN_JSON" || { echo "::error::Missing GOOGLE_SERVICES_ADMIN_JSON"; exit 1; }
+            test -n "$EXPO_PUBLIC_SUPABASE_URL" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_URL"; exit 1; }
+            test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Missing EXPO_PUBLIC_SUPABASE_ANON_KEY"; exit 1; }
           else
-            printf '%s' "$GOOGLE_SERVICES_CUSTOMER_JSON" > google-services.customer.json
-            node -e "const c=require('./google-services.customer.json'); const ok=c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.customer'); if(!ok) { console.error('Firebase package mismatch: expected ae.flashremit.customer'); process.exit(1); } console.log('Customer Firebase package verified')"
+            if [ -z "$GOOGLE_SERVICES_CUSTOMER_JSON" ] || [ -z "$GOOGLE_SERVICES_ADMIN_JSON" ] || [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+              echo "Some repository secrets are unavailable in this pull-request context; full secret validation is deferred to the main-branch push."
+              exit 0
+            fi
           fi
-      - run: npm install --no-audit --no-fund
-      - run: npx expo install --check
-      - run: npm run typecheck
-      - run: npx expo export --platform android
-      - name: Remove temporary Firebase file
+          printf '%s' "$GOOGLE_SERVICES_CUSTOMER_JSON" > google-services.customer.json
+          printf '%s' "$GOOGLE_SERVICES_ADMIN_JSON" > google-services.admin.json
+          node -e "const c=require('./google-services.customer.json'); if(!c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.customer')) process.exit(1); console.log('Customer Firebase package verified')"
+          node -e "const c=require('./google-services.admin.json'); if(!c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.admin')) process.exit(1); console.log('Admin Firebase package verified')"
+          echo "Supabase build variables are present."
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check Expo dependency compatibility
+        run: npx expo install --check
+      - name: TypeScript validation
+        run: npm run typecheck
+      - name: Export customer Android bundle
+        env:
+          APP_VARIANT: customer
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx expo export --platform android --output-dir dist-customer
+      - name: Export admin Android bundle
+        env:
+          APP_VARIANT: admin
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+        run: npx expo export --platform android --output-dir dist-admin
+      - name: Remove temporary Firebase files
         if: always()
-        run: rm -f google-services.json google-services.customer.json
+        run: rm -f google-services.json google-services.customer.json google-services.admin.json
