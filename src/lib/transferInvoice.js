@@ -23,20 +23,20 @@ function makePdf(pages) {
   const pagesObj = add('');
   const regular = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
   const bold = add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
-  const logo = add(`<< /Type /XObject /Subtype /Image /Width 220 /Height 144 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${logoHex.length} >>\\nstream\\n${logoHex}\\nendstream`);
+  const logo = add(`<< /Type /XObject /Subtype /Image /Width 220 /Height 144 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${logoHex.length} >>\nstream\n${logoHex}\nendstream`);
   const kids = [];
   for (const commands of pages) {
-    const stream = commands.join('\\n');
-    const content = add(`<< /Length ${stream.length} >>\\nstream\\n${stream}\\nendstream`);
+    const stream = commands.join('\n');
+    const content = add(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`);
     kids.push(add(`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${regular} 0 R /F2 ${bold} 0 R >> /XObject << /Logo ${logo} 0 R >> >> /Contents ${content} 0 R >>`));
   }
   objects[catalog-1] = `<< /Type /Catalog /Pages ${pagesObj} 0 R >>`;
   objects[pagesObj-1] = `<< /Type /Pages /Kids [${kids.map(x=>x+' 0 R').join(' ')}] /Count ${kids.length} >>`;
-  let pdf='%PDF-1.4\\n'; const offsets=[0];
-  objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\\n${o}\\nendobj\\n`;});
-  const xref=pdf.length; pdf+=`xref\\n0 ${objects.length+1}\\n0000000000 65535 f \\n`;
-  offsets.slice(1).forEach(n=>pdf+=String(n).padStart(10,'0')+' 00000 n \\n');
-  pdf+=`trailer\\n<< /Size ${objects.length+1} /Root ${catalog} 0 R >>\\nstartxref\\n${xref}\\n%%EOF`;
+  let pdf='%PDF-1.4\n'; const offsets=[0];
+  objects.forEach((o,i)=>{offsets.push(pdf.length);pdf+=`${i+1} 0 obj\n${o}\nendobj\n`;});
+  const xref=pdf.length; pdf+=`xref\n0 ${objects.length+1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(n=>pdf+=String(n).padStart(10,'0')+' 00000 n \n');
+  pdf+=`trailer\n<< /Size ${objects.length+1} /Root ${catalog} 0 R >>\nstartxref\n${xref}\n%%EOF`;
   return new Blob([pdf],{type:'application/pdf'});
 }
 
@@ -45,7 +45,7 @@ function createPage(pageNo, total, payout) {
   const rect=(x,y,w,h,color)=>c.push(`q ${rgb(...color)} rg ${x} ${842-y-h} ${w} ${h} re f Q`);
   const line=(x1,y1,x2,y2,color=LINE,width=0.7)=>c.push(`q ${rgb(...color)} RG ${width} w ${x1} ${842-y1} m ${x2} ${842-y2} l S Q`);
   const txt=(x,y,s,size=9,color=INK,font='F1')=>c.push(`BT /${font} ${size} Tf ${rgb(...color)} rg 1 0 0 1 ${x} ${842-y} Tm (${esc(s)}) Tj ET`);
-  const wrapped=(s,max=72)=>{const words=clean(s).split(/\\s+/);const out=[];let v='';for(const w of words){if((v+' '+w).trim().length>max&&v){out.push(v);v=w;}else v=(v?v+' ':'')+w;}if(v)out.push(v);return out;};
+  const wrapped=(s,max=72)=>{const words=clean(s).split(/\s+/);const out=[];let v='';for(const w of words){if((v+' '+w).trim().length>max&&v){out.push(v);v=w;}else v=(v?v+' ':'')+w;}if(v)out.push(v);return out;};
   rect(0,0,595,150,NAVY); rect(0,146,595,4,TEAL);
   // Official Flash Remit logo supplied by the company, embedded in the PDF.
   c.push('q 165 0 0 108 28 728 cm /Logo Do Q');
