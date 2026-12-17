@@ -4,7 +4,7 @@ import {downloadTransferInvoice} from '../lib/transferInvoice';
 import {RefreshCw,Send,ShieldCheck,Clock3,CheckCircle2,AlertTriangle} from 'lucide-react';
 
 const money=n=>'AED '+Number(n||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
-const dateText=d=>d?new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}):'—';
+const dateText=d=>d?new Date(d).toLocaleString('en-AE',{timeZone:'Asia/Dubai',dateStyle:'medium',timeStyle:'short'})+' GST':'—';
 const steps=[['submitted','Submitted'],['amount_verified','Details verified'],['processing_simulated','Demo processing'],['completed_demo','Demo completed']];
 const label=s=>({submitted:'Submitted',amount_verified:'Details verified',processing_simulated:'Demo processing',completed_demo:'Demo completed',rejected_demo:'Rejected (demo)'})[s]||s;
 
@@ -113,7 +113,8 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
       </div>
       <div className="fr-invoice-amounts">
         <div><span>Transfer amount</span><b>{money(r.amount_aed)}</b></div>
-        <div><span>Service fee</span><b>{money(r.fee_aed)}</b></div>
+        <div><span>Service fee (incl. VAT)</span><b>{money(r.fee_aed)}</b></div>
+        {Number(r.fee_aed||0)>0&&<div><span>VAT included (5%)</span><b>{money(Number(r.fee_aed)*5/105)}</b></div>}
         <div><span>Total (illustrative)</span><b>{money(r.total_payable_aed)}</b></div>
         <div><span>Exchange rate</span><b>1 AED = {Number(r.exchange_rate||0).toLocaleString()} {r.payout_currency}</b></div>
         <div><span>Destination amount</span><b>{Number(r.recipient_amount||0).toLocaleString()} {r.payout_currency}</b></div>
