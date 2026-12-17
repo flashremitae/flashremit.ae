@@ -1,0 +1,105 @@
+import React,{useCallback,useEffect,useState} from 'react';
+import {supabase} from '../lib/supabase';
+import {RefreshCw,Send,ShieldCheck,Clock3,CheckCircle2,AlertTriangle} from 'lucide-react';
+
+const money=n=>'AED '+Number(n||0).toLocaleString('en-AE',{minimumFractionDigits:2,maximumFractionDigits:2});
+const dateText=d=>d?new Date(d).toLocaleString('en-AE',{dateStyle:'medium',timeStyle:'short'}):'—';
+const steps=[['submitted','Submitted'],['amount_verified','Details verified'],['processing_simulated','Demo processing'],['completed_demo','Demo completed']];
+const label=s=>({submitted:'Submitted',amount_verified:'Details verified',processing_simulated:'Demo processing',completed_demo:'Demo completed',rejected_demo:'Rejected (demo)'})[s]||s;
+
+export default function DemoTransferPanel({user,mode='customer',role='customer'}){
+ const admin=mode==='admin';
+ const [rows,setRows]=useState([]);
+ const [beneficiaries,setBeneficiaries]=useState([]);
+ const [beneficiaryId,setBeneficiaryId]=useState('');
+ const [amount,setAmount]=useState('100');
+ const [notes,setNotes]=useState({});
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState('');
+ const [message,setMessage]=useState('');
+
+ const load=useCallback(async()=>{
+  setLoading(true);setError('');
+  if(admin){
+   const {data,error}=await supabase.rpc('admin_list_demo_transfers');
+   if(error)setError(error.message);else setRows(data||[]);
+  }else{
+   const [r,b]=await Promise.all([
+    supabase.from('demo_transfer_requests').select('*').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50),
+    supabase.from('beneficiaries').select('id,recipient_name,country_name,country_code,payout_currency,payout_method,bank_name').eq('user_id',user.id).order('created_at',{ascending:false})
+   ]);
+   if(r.error)setError(r.error.message);else setRows(r.data||[]);
+   if(b.error)setError(v=>v||b.error.message);else setBeneficiaries(b.data||[]);
+  }
+  setLoading(false);
+ },[admin,user?.id]);
+ useEffect(()=>{load()},[load]);
+
+ const act=async fn=>{
+  setBusy(true);setError('');setMessage('');
+  try{await fn();setMessage('Demo action saved. No real money was moved.');await load()}
+  catch(e){setError(e?.message||'Unable to complete demo action.')}
+  finally{setBusy(false)}
+ };
+ const submit=e=>{
+  e.preventDefault();
+  return act(async()=>{
+   if(!beneficiaryId)throw new Error('Choose a saved beneficiary.');
+   const value=Number(amount);
+   if(!Number.isFinite(value)||value<100||value>5000)throw new Error('Demo amount must be between AED 100 and AED 5,000.');
+   const {error}=await supabase.rpc('submit_demo_transfer',{p_beneficiary_id:beneficiaryId,p_amount_aed:value});
+   if(error)throw error;
+   setAmount('100');
+  });
+ };
+ const update=(row,action)=>act(async()=>{
+  const {error}=await supabase.rpc('admin_update_demo_transfer',{p_request_id:row.id,p_action:action,p_notes:notes[row.id]||null});
+  if(error)throw error;
+ });
+
+ const statusPill=s=><span className="fr-status fr-status-pending">{label(s)}</span>;
+ const progress=r=><div className="fr-demo-steps">{steps.map(([key,title],i)=>{
+  const active=steps.findIndex(x=>x[0]===r.status);
+  const done=r.status==='completed_demo'||i<=active;
+  return <span key={key} className={done?'is-done':''}><i>{done?'✓':i+1}</i>{title}</span>;
+ })}</div>;
+
+ return <section className="fr-demo-panel">
+  <div className="fr-page-intro"><h2>{admin?'Customer demo submissions':'Try a Flash Remit transfer'}</h2><p>{admin?'Review demo requests using the separate Finance and Super Admin workflow.':'Submit a simulated transfer using your saved beneficiary and view every status update.'}</p></div>
+  <div className="fr-alert" style={{background:'#fff7df',borderColor:'#f0d58a',color:'#755300'}}><AlertTriangle size={18}/> <b>DEMO / TEST ONLY — NO REAL MONEY</b><span> This workflow does not debit wallets, send funds, create payout instructions or settle partner balances.</span></div>
+  {!admin&&<div className="fr-panel fr-form-panel">
+   <form className="fr-form-grid" onSubmit={submit}>
+    <label className="fr-field fr-span-2">Saved beneficiary
+     <select required value={beneficiaryId} onChange={e=>setBeneficiaryId(e.target.value)}>
+      <option value="">Choose a beneficiary</option>
+      {beneficiaries.map(b=><option key={b.id} value={b.id}>{b.recipient_name} · {b.country_name||b.country_code} · {b.payout_currency}</option>)}
+     </select>
+    </label>
+    <label className="fr-field">Demo amount (AED)
+     <input type="number" min="100" max="5000" step="0.01" required value={amount} onChange={e=>setAmount(e.target.value)}/>
+    </label>
+    <div className="fr-form-note">The demo quote uses the currently published destination rate and the configured fee rule. Amounts are for testing only.</div>
+    <button className="fr-primary" disabled={busy||beneficiaries.length===0}><Send size={16}/> {busy?'Submitting…':'Submit demo transfer'}</button>
+   </form>
+   {beneficiaries.length===0&&<p className="fr-muted">Add a beneficiary in the Beneficiaries tab first. Use test details only; do not enter real bank account credentials for this demo.</p>}
+  </div>}
+  <div className="fr-panel">
+   <div className="fr-section-head"><div><h3>{admin?'Demo queue':'Your demo transfers'}</h3><p>All entries are isolated from real remittance and wallet ledgers.</p></div><button className="fr-secondary" onClick={load} disabled={loading}><RefreshCw size={15}/> Refresh</button></div>
+   {loading?<div className="fr-loading">Loading demo records…</div>:rows.length===0?<div className="fr-empty">No demo transfers yet.</div>:rows.map(r=><article className="fr-admin-record" key={r.id}>
+    <div className="fr-admin-record-head"><div><b>{money(r.amount_aed)} + {money(r.fee_aed)} fee</b><small>{admin?'Customer '+r.user_id+' · ':''}{r.recipient_name} · {r.country_code} · {dateText(r.created_at)}</small></div>{statusPill(r.status)}</div>
+    <div className="fr-admin-grid"><span>Recipient: <b>{Number(r.recipient_amount).toLocaleString()} {r.payout_currency}</b></span><span>Rate: 1 AED = {Number(r.exchange_rate).toLocaleString()} {r.payout_currency}</span><span>Total (illustrative): {money(r.total_payable_aed)}</span><span>Method: {String(r.payout_method||'—').replaceAll('_',' ')}</span></div>
+    {progress(r)}
+    {r.admin_notes&&<p className="fr-muted">Admin note: {r.admin_notes}</p>}
+    {admin&&<><label className="fr-admin-note">Review note<input value={notes[r.id]||''} onChange={e=>setNotes(v=>({...v,[r.id]:e.target.value}))} placeholder="Optional demo review note"/></label><div className="fr-admin-actions">
+     {r.status==='submitted'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'verify_details')}>Finance: verify details</button>}
+     {role==='super_admin'&&r.status==='amount_verified'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'start_simulation')}>Start simulated processing</button>}
+     {role==='super_admin'&&r.status==='processing_simulated'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'complete_demo')}>Complete demo transfer</button>}
+     {role==='super_admin'&&['submitted','amount_verified'].includes(r.status)&&<button className="fr-admin-btn danger" disabled={busy} onClick={()=>update(r,'reject_demo')}>Reject demo</button>}
+    </div></>}
+    {r.status==='completed_demo'&&<p className="fr-form-note"><CheckCircle2 size={15}/> Demo completed only. Beneficiary has not received money.</p>}
+    {r.status==='rejected_demo'&&<p className="fr-form-note">This demo request was rejected. No refund or wallet adjustment was needed.</p>}
+   </article>)}
+  </div>
+ </section>;
+}
