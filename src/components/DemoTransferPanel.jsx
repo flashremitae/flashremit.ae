@@ -122,7 +122,7 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
     {progress(r)}
     {!admin&&<><button type="button" className="fr-transfer-details-btn" aria-expanded={expanded===r.id} onClick={()=>setExpanded(v=>v===r.id?null:r.id)}>{expanded===r.id?'Hide details':'View details'} <span>{expanded===r.id?'−':'+'}</span></button>
     {expanded===r.id&&<div className="fr-invoice-details">
-      <div className="fr-invoice-details-head"><div><b>Full demo transfer details</b><small>TEST MODE · No real money moved</small></div><button type="button" className="fr-primary fr-invoice-download" onClick={()=>downloadTransferInvoice(r)}>Download PDF invoice</button></div>
+      <div className="fr-invoice-details-head"><div><b>Full demo transfer details</b><small>TEST MODE · No real money moved</small></div></div>
       {r.status==='completed_demo'&&r.payout_evidence_verified_at&&<div className="fr-demo-payout-receipt"><b>Beneficiary payout confirmation</b><small>Verified demo payment · {String(r.payout_payment_method||'').toUpperCase()} · UTR {r.payout_transaction_reference}</small><button type="button" className="fr-primary fr-invoice-download" onClick={()=>downloadTransferInvoice({...r,receipt_type:'payout'})}>Download payout receipt PDF</button></div>}
       <div className="fr-invoice-grid">
         <div><span>Transaction reference</span><b>{'DEMO-'+String(r.id).slice(0,12).toUpperCase()}</b></div>
