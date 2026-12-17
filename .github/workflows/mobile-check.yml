@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: 20
       - name: Prepare and validate both Firebase configurations
+        id: prepare-config
         env:
           GOOGLE_SERVICES_CUSTOMER_JSON: ${{ secrets.GOOGLE_SERVICES_CUSTOMER_JSON }}
           GOOGLE_SERVICES_ADMIN_JSON: ${{ secrets.GOOGLE_SERVICES_ADMIN_JSON }}
@@ -38,6 +39,7 @@ jobs:
           else
             if [ -z "$GOOGLE_SERVICES_CUSTOMER_JSON" ] || [ -z "$GOOGLE_SERVICES_ADMIN_JSON" ] || [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
               echo "Some repository secrets are unavailable in this pull-request context; full secret validation is deferred to the main-branch push."
+              echo "secrets_ready=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
           fi
@@ -46,19 +48,23 @@ jobs:
           node -e "const c=require('./google-services.customer.json'); if(!c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.customer')) process.exit(1); console.log('Customer Firebase package verified')"
           node -e "const c=require('./google-services.admin.json'); if(!c.client?.some(x=>x.client_info?.android_client_info?.package_name==='ae.flashremit.admin')) process.exit(1); console.log('Admin Firebase package verified')"
           echo "Supabase build variables are present."
+          echo "secrets_ready=true" >> "$GITHUB_OUTPUT"
       - name: Install dependencies
         run: npm install --no-audit --no-fund
       - name: Check Expo dependency compatibility
+        if: steps.prepare-config.outputs.secrets_ready == 'true'
         run: npx expo install --check
       - name: TypeScript validation
         run: npm run typecheck
       - name: Export customer Android bundle
+        if: steps.prepare-config.outputs.secrets_ready == 'true'
         env:
           APP_VARIANT: customer
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
         run: npx expo export --platform android --output-dir dist-customer
       - name: Export admin Android bundle
+        if: steps.prepare-config.outputs.secrets_ready == 'true'
         env:
           APP_VARIANT: admin
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
