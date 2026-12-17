@@ -1,0 +1,23 @@
+name: Verify Expo authentication
+
+on:
+  workflow_dispatch:
+
+jobs:
+  verify-expo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Expo token is available
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN repository secret is missing or empty."
+            exit 1
+          fi
+          echo "EXPO_TOKEN is present."
+      - name: Verify Expo account authentication
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli@latest whoami
