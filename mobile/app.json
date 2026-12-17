@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Flash Remit",
-    "slug": "flashremit-dxb",
+    "slug": "flashremit",
     "version": "1.0.2",
     "scheme": "flashremit",
     "orientation": "portrait",
@@ -26,7 +26,7 @@
     ],
     "extra": {
       "eas": {
-        "projectId": "dc4c3eba-d07f-4150-89af-2f5dff027887"
+        "projectId": "ab50aebb-ff87-4a1d-a598-6543b6da22c9"
       }
     }
   }
