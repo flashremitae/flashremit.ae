@@ -11,6 +11,7 @@ const cleanName=name=>String(name||'evidence').replace(/[^a-zA-Z0-9._-]+/g,'_').
 export default function PartnerFinancePanel({requests=[],role='finance'}){
  const [payouts,setPayouts]=useState([]);
  const [instructions,setInstructions]=useState([]);
+ const [environment,setEnvironment]=useState({current_environment:'test',live_operations_enabled:false});
  const [instructionForm,setInstructionForm]=useState({requestId:'',partner:''});
  const [batches,setBatches]=useState([]);
  const [allocations,setAllocations]=useState([]);
@@ -31,11 +32,12 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
-  const [p,b,a,i]=await Promise.all([
+  const [p,b,a,i,e]=await Promise.all([
    supabase.rpc('admin_list_partner_payout_attempts',{p_status:null}),
    supabase.rpc('admin_list_partner_settlement_batches',{p_status:null}),
    supabase.rpc('admin_list_partner_finance_audit_events',{p_limit:100}),
-   supabase.rpc('admin_list_remittance_payout_instructions',{p_status:null})
+   supabase.rpc('admin_list_remittance_payout_instructions',{p_status:null}),
+   supabase.rpc('admin_get_finance_environment_status')
   ]);
   if(p.error)setError(p.error.message);else setPayouts(p.data||[]);
   if(b.error)setError(v=>v||b.error.message);else{
@@ -44,6 +46,7 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
   }
   if(a.error)setError(v=>v||a.error.message);else setAuditEvents(a.data||[]);
   if(i.error)setError(v=>v||i.error.message);else setInstructions(i.data||[]);
+  if(e.error)setError(v=>v||e.error.message);else if(e.data?.[0])setEnvironment(e.data[0]);
   setLoading(false);
  },[selectedBatch]);
  useEffect(()=>{load()},[load]);
@@ -156,6 +159,7 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
 
  return <section>
   <div className="fr-page-intro"><h2>Partner payout & settlement</h2><p>Record beneficiary payouts, verify evidence independently, allocate partner statements and reconcile actual bank receipts. Beneficiary payout and partner cash settlement are separate events.</p></div>
+  <div className="fr-alert fr-alert-error"><b>{String(environment.current_environment||'test').toUpperCase()} MODE</b> · {environment.live_operations_enabled?'Live operations enabled':'Live operations disabled'} · Customer booking remains locked until production approval.</div>
   <div className="fr-callout"><ShieldCheck/><div><b>Financial control boundary</b><p>A payout marked verified does not mean Flash Remit has received partner cash. Only a separately verified statement-to-bank reconciliation can mark a batch settled. Upload evidence to the private finance bucket.</p></div></div>
   {message&&<div className="fr-alert fr-alert-ok">{message}</div>}{error&&<div className="fr-alert fr-alert-error">{error}</div>}
   {role==='super_admin'&&<div className="fr-panel fr-form-panel">
