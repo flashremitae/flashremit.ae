@@ -194,7 +194,7 @@ export default function PartnerFinancePanel({requests=[]}){
       <h4>Record / update bank receipt</h4>
       <p className="fr-muted">Enter the cumulative amount received for this batch, not only the latest instalment. For short-paid or overpaid batches this reopens the batch for a fresh independent review.</p>
       <div className="fr-form-grid">
-       {field('Cumulative bank receipt (AED)',bankForm.amount,setBankForm(x=>({...x,amount:x})),{type:'number',min:'0',step:'0.01'})}
+       {field('Cumulative bank receipt (AED)',bankForm.amount,v=>setBankForm(x=>({...x,amount:v})),{type:'number',min:'0',step:'0.01'})}
        {field('Bank transaction reference',bankForm.reference,v=>setBankForm(x=>({...x,reference:v})))}
        {fileField('Bank receipt evidence (required)',bankFile,setBankFile)}
        <button className="fr-primary" disabled={busy||!bankFile||!bankForm.reference.trim()||bankForm.amount===''} onClick={recordBankReceipt}><Upload size={16}/> Save bank receipt</button>
