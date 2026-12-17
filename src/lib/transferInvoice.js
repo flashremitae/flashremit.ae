@@ -126,10 +126,25 @@ export function downloadTransferInvoice(transfer) {
     add('Reward amount', money(transfer.reward_amount_local, transfer.reward_currency || transfer.payout_currency || ''));
   }
   lines.push('');
+  if (transfer.receipt_type === 'payout') {
+    lines.unshift('BENEFICIARY PAYOUT CONFIRMATION');
+    lines.push('');
+    add('Payout status', 'COMPLETED - DEMO ONLY');
+    add('Payment method', String(transfer.payout_payment_method || '').toUpperCase());
+    add('UTR / transaction reference', transfer.payout_transaction_reference);
+    add('Actual payment date and time', dateTimeUae(transfer.payout_paid_at));
+    add('Beneficiary payout amount', money(transfer.recipient_amount, transfer.payout_currency || 'INR'));
+    add('Beneficiary', transfer.recipient_name);
+    add('Destination', transfer.country_name || transfer.country_code);
+    lines.push('');
+    lines.push('Flash Remit-generated demo payout confirmation based on evidence entered and verified in the demo workflow.');
+    lines.push('This is not a bank-issued receipt or proof of a real payment. No real funds were moved.');
+  } else {
   lines.push('This document records the transaction details held by Flash Remit.');
   if (transfer.transaction_environment === 'test') lines.push('This is a test receipt only. It is not proof of payment or beneficiary payout.');
   lines.push(hasSnapshot ? 'Beneficiary banking details shown are the details saved at transfer confirmation.' : 'Historical beneficiary details may not match the details currently saved in the customer profile.');
   lines.push('Generated in the Flash Remit customer portal.');
+  }
   const blob = buildPdf(lines);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
