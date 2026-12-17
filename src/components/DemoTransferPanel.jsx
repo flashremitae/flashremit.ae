@@ -20,6 +20,8 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
  const [error,setError]=useState('');
  const [message,setMessage]=useState('');
  const [expanded,setExpanded]=useState(null);
+ const [receiptForms,setReceiptForms]=useState({});
+ const [receiptFiles,setReceiptFiles]=useState({});
 
  const load=useCallback(async()=>{
   setLoading(true);setError('');
@@ -55,6 +57,22 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
    setAmount('100');
   });
  };
+
+ const recordPayoutEvidence=row=>act(async()=>{
+  const form=receiptForms[row.id]||{},file=receiptFiles[row.id];
+  if(!file||!form.method||!form.reference?.trim()||!form.paidAt)throw new Error('Select receipt, payment method, UTR and payment date/time.');
+  const safe=String(file.name||'receipt').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-80);
+  const path='payout/demo/'+row.id+'/'+crypto.randomUUID()+'-'+safe;
+  const {error:uploadError}=await supabase.storage.from('partner-finance-evidence').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
+  if(uploadError)throw uploadError;
+  const {error}=await supabase.rpc('admin_record_demo_payout_evidence',{p_request_id:row.id,p_payment_method:form.method,p_transaction_reference:form.reference.trim(),p_paid_at:new Date(form.paidAt).toISOString(),p_evidence_storage_path:path});
+  if(error)throw error;
+ });
+ const verifyPayoutEvidence=(row,decision)=>act(async()=>{
+  const {error}=await supabase.rpc('admin_verify_demo_payout_evidence',{p_request_id:row.id,p_decision:decision,p_notes:notes[row.id]||null});
+  if(error)throw error;
+ });
+
  const update=(row,action)=>act(async()=>{
   const {error}=await supabase.rpc('admin_update_demo_transfer',{p_request_id:row.id,p_action:action,p_notes:notes[row.id]||null});
   if(error)throw error;
@@ -95,6 +113,7 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
     {!admin&&<><button type="button" className="fr-transfer-details-btn" aria-expanded={expanded===r.id} onClick={()=>setExpanded(v=>v===r.id?null:r.id)}>{expanded===r.id?'Hide details':'View details'} <span>{expanded===r.id?'−':'+'}</span></button>
     {expanded===r.id&&<div className="fr-invoice-details">
       <div className="fr-invoice-details-head"><div><b>Full demo transfer details</b><small>TEST MODE · No real money moved</small></div><button type="button" className="fr-primary fr-invoice-download" onClick={()=>downloadTransferInvoice(r)}>Download PDF invoice</button></div>
+      {r.status==='completed_demo'&&r.payout_evidence_verified_at&&<div className="fr-demo-payout-receipt"><b>Beneficiary payout confirmation</b><small>Verified demo payment · {String(r.payout_payment_method||'').toUpperCase()} · UTR {r.payout_transaction_reference}</small><button type="button" className="fr-primary fr-invoice-download" onClick={()=>downloadTransferInvoice({...r,receipt_type:'payout'})}>Download payout receipt PDF</button></div>}
       <div className="fr-invoice-grid">
         <div><span>Transaction reference</span><b>{'DEMO-'+String(r.id).slice(0,12).toUpperCase()}</b></div>
         <div><span>Transfer date &amp; time (UAE)</span><b>{dateText(r.created_at)}</b></div>
@@ -124,7 +143,16 @@ export default function DemoTransferPanel({user,mode='customer',role='customer'}
     {admin&&<><label className="fr-admin-note">Review note<input value={notes[r.id]||''} onChange={e=>setNotes(v=>({...v,[r.id]:e.target.value}))} placeholder="Optional demo review note"/></label><div className="fr-admin-actions">
      {r.status==='submitted'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'verify_details')}>Finance: verify details</button>}
      {role==='super_admin'&&r.status==='amount_verified'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'start_simulation')}>Start simulated processing</button>}
-     {role==='super_admin'&&r.status==='processing_simulated'&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>update(r,'complete_demo')}>Complete demo transfer</button>}
+     {role==='super_admin'&&r.status==='processing_simulated'&&<div className="fr-demo-payout-evidence">
+      <b>Upload Indian payout receipt (private)</b>
+      <label className="fr-admin-note">Payment method<select value={receiptForms[r.id]?.method||'upi'} onChange={e=>setReceiptForms(v=>({...v,[r.id]:{...v[r.id],method:e.target.value}}))}><option value="upi">UPI</option><option value="imps">IMPS</option><option value="neft">NEFT</option><option value="rtgs">RTGS</option><option value="bank_transfer">Bank transfer</option><option value="other">Other</option></select></label>
+      <label className="fr-admin-note">UTR / transaction reference<input value={receiptForms[r.id]?.reference||''} onChange={e=>setReceiptForms(v=>({...v,[r.id]:{...v[r.id],reference:e.target.value}}))} placeholder="Exact UTR from receipt"/></label>
+      <label className="fr-admin-note">Payment date and time<input type="datetime-local" value={receiptForms[r.id]?.paidAt||''} onChange={e=>setReceiptForms(v=>({...v,[r.id]:{...v[r.id],paidAt:e.target.value}}))}/></label>
+      <label className="fr-admin-note">Indian payment receipt<input type="file" accept=".pdf,.jpg,.jpeg,.png" onChange={e=>setReceiptFiles(v=>({...v,[r.id]:e.target.files?.[0]||null}))}/>{receiptFiles[r.id]?.name&&<small>{receiptFiles[r.id].name}</small>}</label>
+      <button className="fr-admin-btn" disabled={busy||!receiptFiles[r.id]||!receiptForms[r.id]?.reference||!receiptForms[r.id]?.paidAt} onClick={()=>recordPayoutEvidence(r)}>Upload receipt and save payout details</button>
+     </div>}
+     {role==='finance'&&r.status==='processing_simulated'&&r.payout_evidence_storage_path&&<div className="fr-admin-actions"><span className="fr-form-note">Receipt uploaded · {String(r.payout_payment_method||'').toUpperCase()} · UTR {r.payout_transaction_reference} · {dateText(r.payout_paid_at)}</span>{!r.payout_evidence_verified_at&&<button className="fr-admin-btn success" disabled={busy} onClick={()=>verifyPayoutEvidence(r,'approve')}>Finance: verify payout receipt</button>}{r.payout_evidence_verified_at&&<span className="fr-status fr-status-completed">Payout evidence verified</span>}</div>}
+     {role==='super_admin'&&r.status==='processing_simulated'&&<button className="fr-admin-btn success" disabled={busy||!r.payout_evidence_verified_at} onClick={()=>update(r,'complete_demo')}>Complete demo transfer</button>}
      {role==='super_admin'&&['submitted','amount_verified'].includes(r.status)&&<button className="fr-admin-btn danger" disabled={busy} onClick={()=>update(r,'reject_demo')}>Reject demo</button>}
     </div></>}
     {r.status==='completed_demo'&&<p className="fr-form-note"><CheckCircle2 size={15}/> Demo completed only. Beneficiary has not received money.</p>}
