@@ -12,7 +12,7 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
  const [payouts,setPayouts]=useState([]);
  const [instructions,setInstructions]=useState([]);
  const [environment,setEnvironment]=useState({current_environment:'test',live_operations_enabled:false});
- const [instructionForm,setInstructionForm]=useState({requestId:'',partner:''});
+ const [instructionForm,setInstructionForm]=useState({requestId:'',partner:'Remitly Business'});
  const [batches,setBatches]=useState([]);
  const [allocations,setAllocations]=useState([]);
  const [auditEvents,setAuditEvents]=useState([]);
@@ -62,6 +62,7 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
  const processingRequests=useMemo(()=>requests.filter(r=>r.status==='processing'),[requests]);
  const verifiedPayouts=useMemo(()=>payouts.filter(p=>p.status==='verified_paid'),[payouts]);
  const approvedInstructions=useMemo(()=>instructions.filter(i=>i.status==='approved'),[instructions]);
+ useEffect(()=>{if(role==='super_admin'&&processingRequests.length===1&&!instructionForm.requestId){setInstructionForm(v=>({...v,requestId:processingRequests[0].id,partner:v.partner||'Remitly Business'}));}},[role,processingRequests,instructionForm.requestId]);
  const selectedBatchRow=batches.find(b=>b.id===selectedBatch);
 
  const uploadEvidence=async(file,path)=>{
@@ -80,7 +81,7 @@ export default function PartnerFinancePanel({requests=[],role='finance'}){
   if(!instructionForm.requestId||!instructionForm.partner.trim())throw new Error('Choose a processing remittance and enter the payout partner.');
   const {error}=await supabase.rpc('prepare_remittance_payout_instruction',{p_remittance_request_id:instructionForm.requestId,p_partner_name:instructionForm.partner.trim()});
   if(error)throw error;
-  setInstructionForm({requestId:'',partner:''});
+  setInstructionForm({requestId:'',partner:'Remitly Business'});
  });
  const verifyInstruction=(id,decision)=>perform(async()=>{
   const {error}=await supabase.rpc('verify_remittance_payout_instruction',{p_instruction_id:id,p_decision:decision,p_notes:null});
