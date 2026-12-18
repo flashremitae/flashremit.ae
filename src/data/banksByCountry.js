@@ -1,0 +1,23 @@
+// India names follow RBI scheduled-bank listings. Pakistan and Nepal names are based on central-bank bank lists.
+// Other countries are common bank-name suggestions, not exhaustive registries or payout-eligibility confirmations.
+export const BANKS_BY_COUNTRY = {
+IN:['AU Small Finance Bank Limited','Axis Bank Limited','Bandhan Bank Limited','Bank of Baroda','Bank of India','Bank of Maharashtra','Canara Bank','Central Bank of India','City Union Bank Limited','CSB Bank Limited','DCB Bank Limited','Dhanlaxmi Bank Limited','Federal Bank Limited','HDFC Bank Limited','ICICI Bank Limited','IDBI Bank Limited','IDFC FIRST Bank Limited','Indian Bank','Indian Overseas Bank','IndusInd Bank Limited','Jammu & Kashmir Bank Limited','Karnataka Bank Limited','Karur Vysya Bank Limited','Kotak Mahindra Bank Limited','Punjab & Sind Bank','Punjab National Bank','RBL Bank Limited','South Indian Bank Limited','State Bank of India','Tamilnad Mercantile Bank Limited','UCO Bank','Union Bank of India','YES Bank Limited'],
+PK:['Allied Bank Limited','Askari Bank Limited','Bank Alfalah Limited','Bank of Punjab','Bank of Khyber','Faysal Bank Limited','Habib Bank Limited','Habib Metropolitan Bank','JS Bank Limited','MCB Bank Limited','Meezan Bank Limited','National Bank of Pakistan','Samba Bank Limited','Soneri Bank Limited','Standard Chartered Bank Pakistan','United Bank Limited','Mobilink Microfinance Bank','Telenor Microfinance Bank'],
+NP:['Agricultural Development Bank Limited','Everest Bank Limited','Global IME Bank Limited','Himalayan Bank Limited','Kumari Bank Limited','Laxmi Sunrise Bank Limited','Machhapuchchhre Bank Limited','Nabil Bank Limited','Nepal Bank Limited','Nepal Investment Mega Bank Limited','Nepal SBI Bank Limited','NIC Asia Bank Limited','NMB Bank Limited','Prabhu Bank Limited','Prime Commercial Bank Limited','Rastriya Banijya Bank','Sanima Bank Limited','Siddhartha Bank Limited','Standard Chartered Bank Nepal Limited'],
+BD:['AB Bank PLC','Agrani Bank PLC','Al-Arafah Islami Bank PLC','Bank Asia PLC','BRAC Bank PLC','City Bank PLC','Dutch-Bangla Bank PLC','Eastern Bank PLC','IFIC Bank PLC','Islami Bank Bangladesh PLC','Janata Bank PLC','Mercantile Bank PLC','Mutual Trust Bank PLC','National Bank PLC','One Bank PLC','Prime Bank PLC','Pubali Bank PLC','Sonali Bank PLC','Southeast Bank PLC','Standard Chartered Bangladesh'],
+LK:['Bank of Ceylon','Commercial Bank of Ceylon PLC','DFCC Bank PLC','Hatton National Bank PLC','National Development Bank PLC','Nations Trust Bank PLC','People’s Bank','Sampath Bank PLC','Seylan Bank PLC'],
+CN:['Agricultural Bank of China','Bank of Beijing','Bank of China','Bank of Communications','China CITIC Bank','China Construction Bank','China Everbright Bank','China Merchants Bank','China Minsheng Bank','Industrial and Commercial Bank of China','Postal Savings Bank of China'],
+VN:['Asia Commercial Bank','Bank for Investment and Development of Vietnam','Vietcombank','Military Commercial Joint Stock Bank','Sacombank','Techcombank','Vietnam International Bank','VietinBank','VPBank'],
+TH:['Bangkok Bank','Bank of Ayudhya (Krungsri)','CIMB Thai Bank','Government Savings Bank','Kasikornbank','Krung Thai Bank','Siam Commercial Bank','TMBThanachart Bank'],
+MY:['Affin Bank Berhad','Alliance Bank Malaysia Berhad','AmBank (M) Berhad','Bank Islam Malaysia Berhad','CIMB Bank Berhad','Hong Leong Bank Berhad','Maybank','Public Bank Berhad','RHB Bank Berhad','UOB Malaysia'],
+SG:['Bank of China Singapore','Citibank Singapore Limited','DBS Bank Ltd','HSBC Singapore','Maybank Singapore Limited','OCBC Bank','Standard Chartered Bank Singapore','United Overseas Bank Limited'],
+ES:['BBVA','Banco Sabadell','Banco Santander','Bankinter','CaixaBank','ING Bank N.V. Spain','Unicaja Banco'],
+IT:['Banca Monte dei Paschi di Siena','Banco BPM','BPER Banca','Intesa Sanpaolo','Mediobanca','UniCredit'],
+FR:['BNP Paribas','Boursorama Banque','Crédit Agricole','Crédit Mutuel','La Banque Postale','Société Générale'],
+DE:['Commerzbank AG','Deutsche Bank AG','DZ Bank','ING-DiBa AG','N26 Bank SE','Postbank','Sparkasse','Volksbanken Raiffeisenbanken'],
+NL:['ABN AMRO Bank N.V.','ING Bank N.V.','Rabobank','SNS Bank','Triodos Bank'],
+GB:['Barclays Bank UK PLC','HSBC UK Bank plc','Lloyds Bank plc','Monzo Bank Ltd','NatWest','Nationwide Building Society','Revolut Ltd','Santander UK plc','Starling Bank Limited'],
+US:['Bank of America','Capital One','Citibank','JPMorgan Chase Bank','PNC Bank','Truist Bank','U.S. Bank','Wells Fargo Bank'],
+CA:['Bank of Montreal (BMO)','CIBC','National Bank of Canada','Royal Bank of Canada (RBC)','Scotiabank','Toronto-Dominion Bank (TD)'],
+AU:['ANZ','Commonwealth Bank of Australia','Macquarie Bank Limited','National Australia Bank (NAB)','Westpac Banking Corporation']
+};
