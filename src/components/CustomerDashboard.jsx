@@ -367,14 +367,31 @@ export default function CustomerDashboard({ user, onSignOut }) {
               <p className="fr-form-note">The payout rate is taken from the currently published admin-approved rate card. Your final rate, recipient amount and fee are calculated on the server. Quotes expire within five minutes. The market reference rate is not a guaranteed payout rate.</p>
               <button className="fr-primary" disabled={busy||data.beneficiaries.length===0}>Get secure payout quote</button>
             </form>}
+            <div className="fr-wallet-hero fr-remit-available-balance"><span>AVAILABLE AED WALLET BALANCE</span><b>{money(mainBalance)}</b><small>Calculated from posted wallet entries. Final balance and sufficient funds are checked securely again when you confirm.</small></div>
             {remitQuote&&<div className="fr-quote-card">
               <PanelTitle title="Your locked payout quote"/>
+              {selectedRemitBeneficiary&&<div className="fr-invoice-details">
+                <div className="fr-invoice-details-head"><div><b>Beneficiary details to be paid</b><small>Review these saved details before confirming.</small></div></div>
+                <div className="fr-invoice-grid">
+                  <div><span>Beneficiary name</span><b>{selectedRemitBeneficiary.recipient_name||'—'}</b></div>
+                  <div><span>Destination</span><b>{selectedRemitBeneficiary.country_name||selectedRemitBeneficiary.country_code} · {selectedRemitBeneficiary.payout_currency}</b></div>
+                  <div><span>Payout method</span><b>{PAYOUT_METHOD_LABELS[selectedRemitBeneficiary.payout_method]||String(selectedRemitBeneficiary.payout_method||'—').replaceAll('_',' ')}</b></div>
+                  {selectedRemitBeneficiary.payout_method==='bank_account'?<>
+                    <div><span>Bank</span><b>{selectedRemitBeneficiary.bank_name||'—'}</b></div>
+                    <div><span>Account number</span><b>{selectedRemitBeneficiary.bank_account_reference||'—'}</b></div>
+                    {selectedRemitBeneficiary.iban&&<div><span>IBAN</span><b>{selectedRemitBeneficiary.iban}</b></div>}
+                    {selectedRemitBeneficiary.routing_code&&<div><span>IFSC / routing code</span><b>{selectedRemitBeneficiary.routing_code}</b></div>}
+                    {selectedRemitBeneficiary.city&&<div><span>City</span><b>{selectedRemitBeneficiary.city}</b></div>}
+                    {selectedRemitBeneficiary.branch_name&&<div><span>Branch</span><b>{selectedRemitBeneficiary.branch_name}</b></div>}
+                  </>:<div><span>{selectedRemitBeneficiary.payout_method==='upi'?'UPI ID':'Registered wallet mobile / ID'}</span><b>{selectedRemitBeneficiary.mobile_number||'—'}</b></div>}
+                </div>
+              </div>}
               <div className="fr-metrics">
                 <div className="fr-metric"><span>YOU SEND</span><b>{money(remitQuote.amount_aed)}</b></div>
                 <div className="fr-metric"><span>TRANSFER FEE</span><b>{money(remitQuote.fee_aed)}</b></div>
                 <div className="fr-metric"><span>TOTAL WALLET DEBIT</span><b>{money(remitQuote.total_payable_aed)}</b></div>
               </div>
-              <div className="fr-quote-details"><p><b>Approved payout rate:</b> 1 AED = {Number(remitQuote.exchange_rate).toLocaleString('en-US',{maximumFractionDigits:8})} {remitQuote.payout_currency}</p><p><b>Beneficiary receives:</b> {Number(remitQuote.recipient_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} {remitQuote.payout_currency}</p><p><b>Quote expires:</b> {dateText(remitQuote.expires_at)}</p><p><b>Reward:</b> {remitQuote.reward_mode==='none'?'None':remitQuote.reward_mode.replaceAll('_',' ')}</p><p className="fr-form-note">The rate and payout amount are locked in this quote and cannot be edited by you or the admin during manual payout processing.</p></div>
+              <div className="fr-quote-details"><p><b>Approved payout rate:</b> 1 AED = {Number(remitQuote.exchange_rate).toLocaleString('en-US',{maximumFractionDigits:8})} {remitQuote.payout_currency}</p><p><b>Beneficiary receives:</b> {Number(remitQuote.recipient_amount).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} {remitQuote.payout_currency}</p><p><b>Available AED wallet balance:</b> {money(mainBalance)}</p><p><b>Quote expires:</b> {dateText(remitQuote.expires_at)}</p><p><b>Reward:</b> {remitQuote.reward_mode==='none'?'None':remitQuote.reward_mode==='extra_currency'?'Extra '+remitQuote.payout_currency+' added to beneficiary':'AED cashback to Rewards Wallet'}</p>{remitQuote.reward_mode==='extra_currency'&&<p><b>Included extra reward:</b> {Number(remitQuote.amount_aed).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})} {remitQuote.payout_currency}</p>}<p className="fr-form-note">The rate, beneficiary payout details and recipient amount are locked in this quote. The server rechecks your available wallet balance and quote expiry when you confirm. Payout is processed manually by Flash Remit operations.</p></div>
               <form className="fr-form-grid" onSubmit={confirmRemittanceQuote}>
                 <label className="fr-field">6-digit wallet passcode<input type="password" inputMode="numeric" maxLength="6" required value={remitForm.passcode} onChange={e=>setRemitForm(v=>({...v,passcode:e.target.value}))}/></label>
                 <div className="fr-row-actions"><button type="submit" className="fr-primary" disabled={busy||!/^\d{6}$/.test(remitForm.passcode)}>Confirm and hold funds</button><button type="button" className="fr-secondary" disabled={busy} onClick={()=>{setRemitQuote(null);setQuoteConfirmKey('');setRemitForm(v=>({...v,passcode:''}));}}>Cancel quote</button></div>
