@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   const currencies = quotes.split(',');
 
   try {
-    const key = process.env.EXCHANGERATE_DEV_API_KEY;
+    const key = process.env.EXCHANGERATE_API_KEY || process.env.EXCHANGERATE_DEV_API_KEY;
     if (key) {
       const liveResponse = await fetch(
         'https://api.exchangerate.dev/v1/latest/AED?symbols=' + quotes,
